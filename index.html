@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>こあまる家</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Murecho:wght@400;600;800&family=Noto+Sans+JP:wght@400;600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Saira:wght@400;600&family=Murecho:wght@400;600;800&family=Noto+Sans+JP:wght@400;600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --bg:#040404; --card:rgba(20,20,22,.5); --ink:#f2f2f2; --sub:#9a9a9e; --line:rgba(235,235,235,.18); --soft:rgba(255,255,255,.08);
@@ -305,10 +305,6 @@
   @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <script>var dsOf=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};</script>
-<script src="lucide.min.js"></script>
-<script src="firebase-all.js"></script>
-<script src="firebase-config.js"></script>
-<script src="firebase-bridge.js"></script>
 <meta name="theme-color" content="#040404">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -325,8 +321,12 @@
 </style>
 </head>
 <body>
-<!-- 読み込みの途中の画面（レシート欄など）が見えないように、最初は暗い幕でかくす -->
-<div id="cmCover" aria-hidden="true" style="position:fixed;inset:0;z-index:2147483647;background:#07040f"></div>
+<!-- 立ち上げの演出（車）。開いてすぐ出して、読み込みの途中の画面をかくす -->
+<script src="splash.js"></script>
+<script src="lucide.min.js"></script>
+<script src="firebase-all.js"></script>
+<script src="firebase-config.js"></script>
+<script src="firebase-bridge.js"></script>
 <div id="bgfx" aria-hidden="true"><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
 <defs><radialGradient id="bgg" cx="70%" cy="40%" r="75%"><stop offset="0" stop-color="#3e3e3e"/><stop offset=".45" stop-color="#202020"/><stop offset="1" stop-color="#0a0616"/></radialGradient>
 <filter id="blr"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
@@ -1462,13 +1462,6 @@ renderCatGrid();renderSettings();renderSubs();render();icons();sndIcon();
   #dial.drag .dt small{color:#f4f4f4}
   @media (prefers-reduced-motion:reduce){#bgfx .flow path,#core::before,#core::after,#dial .orb{animation:none!important}}
 </style>
-<div id="boot" aria-hidden="true">
-  <div class="bl"><img src="logo.png" alt=""><svg class="fxbr" viewBox="0 0 240 240" aria-hidden="true"><path class="xl" d="M0 120H40M200 120H240M120 0V40M120 200V240"/><circle class="r1" cx="120" cy="120" r="112"/><circle class="r2" cx="120" cy="120" r="100"/></svg></div>
-  <div class="bt">COAMARU</div>
-  <div class="bc" id="bootLog"></div>
-  <div class="bp"><i id="bootBar"></i></div>
-  <div class="bk">タップでスキップ</div>
-</div>
 <div id="warp"></div>
 <div id="dial" aria-hidden="true">
   <div class="dbg"></div>
@@ -1490,7 +1483,7 @@ const boot=document.getElementById('boot');
 const LINES=['> INIT CORE……………OK','> LINK DATABASE……OK','> SYNC MARU × KOKOA…OK','> LOAD LEDGER………OK','> NEON SHADER………OK','> WELCOME HOME'];
 let bi=0,done=false;
 function endBoot(){if(done)return;done=true;boot.classList.add('out');setTimeout(()=>boot.remove(),700);try{sfx('ok');}catch(e){}}
-if(RM){boot.remove();}else{
+if(!boot){done=true;}else if(RM){boot.remove();}else{
   boot.addEventListener('click',endBoot);
   const log=document.getElementById('bootLog'),bar=document.getElementById('bootBar');
   const step=()=>{if(done)return;if(bi<LINES.length){const d=document.createElement('div');d.textContent=LINES[bi];log.appendChild(d);if(log.children.length>3)log.firstChild.remove();bi++;bar.style.width=(bi/LINES.length*100)+'%';setTimeout(step,230);}else{const t0=Date.now();const w=()=>{if(done)return;const st=document.getElementById('status');if(st&&/読み込み中/.test(st.textContent)&&Date.now()-t0<5000)return setTimeout(w,150);setTimeout(endBoot,260);};w();}};
@@ -6150,11 +6143,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.33.3';
+const VER='1.34.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.34.0',d:'2026-12-20',t:['見た目を新しくした。立ち上げは水色の車が走って、そのあとがメーターになる。ホームは夜の街の背景で、並びは今までと同じ','出費の入力を1画面にまとめた（金額・カテゴリ・払った人・支払方法・メモ・日付）。分けて記録や給油量は「くわしく」から','ホームの「次の支払い」を押すと支払いの一覧が開く。支払い済みにしたり、いらない予定を消したりできる','SoNaはホームに出さず、設定の「SoNa」から話せるようにした']},
   {v:'1.33.3',d:'2026-12-17',t:['設定に「アカウント」を追加。ログイン中のメールが見られて、ログアウトもできるようにした']},
   {v:'1.33.2',d:'2026-12-10',t:['賞与や臨時収入を入れても、ホームの「2人の収入」に反映されなかったのを直した（給料・賞与・臨時収入の合計が出る）']},
   {v:'1.33.1',d:'2026-12-10',t:['設定の「賞与」で月が選べなかったのを直した（保存した設定を読み込んだあとに動かなくなっていた）','ホームのガソリンのメーターの位置を整えた（バーと金額の位置、右端をそろえた）']},
@@ -7096,6 +7090,7 @@ const g=cvs.getContext('2d');g.scale(DPR,DPR);
 const D2R=Math.PI/180;
 let gasTot={b:0,used:0};let tgt=0,curp=0,neg=false,moons=[{n:'生活費',v:'',p:.5},{n:'ガソリン',v:'',p:.5},{n:'未払い',v:'',p:.2}];
 function readData(){
+  if(window.__night)return;
   try{
     const a=document.getElementById('jvArc');
     if(a){const d=(a.getAttribute('stroke-dasharray')||'0 541').split(' ')[0];tgt=Math.max(0,Math.min(1,parseFloat(d)/541||0));}
@@ -7127,7 +7122,7 @@ function seg(cx,cy,r1,r2,a0,sw,n,fill,col,warn){
 let t0=performance.now(),last=0;
 function frame(now){
   requestAnimationFrame(frame);
-  if(document.hidden||now-last<30)return;last=now;
+  if(document.hidden||window.__night||now-last<30)return;last=now;
   const t=(now-t0)/1000;curp+=(tgt-curp)*.05;const p=curp;
   g.clearRect(0,0,W,H);
   const a0=135,sw=270,RR=122;
@@ -8213,6 +8208,7 @@ const st=document.createElement('style');
 st.textContent=`#stSheet .acW{font-size:13px;color:#cfcfd6;line-height:1.7;margin:2px 0 14px;word-break:break-all}
 #stSheet .acW b{display:block;font:700 12px "Orbitron","Murecho",sans-serif;letter-spacing:.2em;color:#b078ff;margin-bottom:2px}
 #stSheet .acO{width:100%;height:50px;border-radius:25px;border:1px solid rgba(255,85,119,.7);background:rgba(255,85,119,.08);color:#ff5577;font:700 15px "Murecho","Noto Sans JP",sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
+#stSheet .acO.acIn{border-color:#b98cff;background:#b98cff;color:#17082e}
 #stSheet .acO:active{background:rgba(255,85,119,.2)}
 #stSheet .acN{font-size:11px;color:#8d8d96;line-height:1.6;margin-top:10px;text-align:center}`;
 document.head.appendChild(st);
@@ -8227,10 +8223,13 @@ const who=()=>{try{return (window.firebase&&firebase.apps&&firebase.apps.length&
 const fill=()=>{const u=who();const m=u&&u.email?u.email:'ログインしていません';
   a.querySelector('#stAcMail').textContent=m;
   const nm=u&&u.email==='coamaru.inc@gmail.com'?'MARU':u&&u.email==='f.kokoa11@gmail.com'?'KOKOA':(u?'ログイン中':'未ログイン');
-  a.querySelector('.sm').textContent=nm;};
+  a.querySelector('.sm').textContent=nm;
+  const o=a.querySelector('#stAcOut');o.querySelector('span').textContent=u?'ログアウト':'ログイン';o.classList.toggle('acIn',!u);const ic0=o.querySelector('svg');if(ic0)ic0.style.display=u?'':'none';
+  a.querySelector('.acN').textContent=u?'ログアウトしても記録は消えません。もう一度ログインすれば元どおり見られます。':document.getElementById('authGate')?'ログインすると、2人の記録が見られます。':'これは見本データの試作なので、ログインはできません。';
+  o.style.display=!u&&!document.getElementById('authGate')?'none':'';};
 const place=()=>{if(bx.lastElementChild!==a)bx.appendChild(a);fill();try{icons();}catch(_){}};
 a.querySelector('#stAcOut').onclick=()=>{
-  if(!who()){alert('ログインしていません');return;}
+  if(!who()){const g=document.getElementById('authGate');if(g){document.getElementById('stSheet').classList.remove('on');g.classList.add('on');}return;}
   if(confirm('ログアウトしますか？'))firebase.auth().signOut().then(()=>location.reload()).catch(()=>alert('ログアウトできませんでした。電波を確認してもう一度試してください。'));
 };
 const b=document.getElementById('bgSt');if(b)b.addEventListener('click',()=>setTimeout(place,0));
@@ -8238,5 +8237,7 @@ place();setTimeout(place,1500);
 try{firebase.auth().onAuthStateChanged(fill);}catch(_){}
 })();
 </script>
+<!-- ===== v1.34.0 夜の街：立ち上げ・ホーム・出費入力の新しい見た目 ===== -->
+<script src="night.js"></script>
 </body>
 </html>
