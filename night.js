@@ -325,6 +325,185 @@ yy.addEventListener('click',async e=>{const b=e.target.closest('[data-y]');if(!b
   }catch(_){$('nxYM').textContent='うまくいかなかったよ。もう一度押してね';}
   yBusy=false;});
 
+/* ---------- v1.36：お知らせ・貯金・2人の精算・月のふりかえり ---------- */
+(function(){
+const css2=document.createElement('style');css2.textContent=`
+.nxP{position:fixed;inset:0;z-index:186;display:none;flex-direction:column;background:linear-gradient(rgba(5,4,12,.84),rgba(5,4,12,.84)),url(night.svg) center bottom/100% auto no-repeat,#05050c;color:#fff;font-family:"Murecho","Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;line-height:1.5}.nxP.on{display:flex}
+.nxP button,.nxP input,.nxP select{font-family:inherit;color:inherit;border:0;background:none;padding:0;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.nxP button:focus-visible,.nxP input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.nxP .zhd{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 8px 4px 20px}.nxP .zhd b{font-size:18px}.nxP .zx{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.nxP .zbd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px calc(28px + env(safe-area-inset-bottom))}.nxP .zbd>*{max-width:480px;margin-left:auto;margin-right:auto}
+.nxP .zms{flex:none;text-align:center;font-size:14px;color:#ffd66b;min-height:22px;padding:0 20px}
+.nxP h3{font-size:13px;font-weight:700;color:#dcc8ff;margin:20px auto 6px;padding:0;border:0;letter-spacing:0}
+.nxP .zcd{background:rgba(255,255,255,.045);border:1px solid #37304d;border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.nxP .zbig{font-family:"Saira","NumFX",sans-serif;font-weight:600;font-size:34px;line-height:1.15}
+.nxP .zsm{font-size:12px;color:#c9c5d6}.nxP .znt{font-size:13px;color:#c9c5d6;margin-top:14px}
+.nxP .zr{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid #2e2842}.nxP .zr:last-child{border-bottom:0}
+.nxP .zr .zt{flex:1;min-width:0}.nxP .zr .zt b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.nxP .zy{font-family:"Saira",sans-serif;font-weight:600;font-size:16px;flex:none}
+.nxP .zpl{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#c9c5d6;margin-right:-10px}
+.nxP .zbtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border-radius:24px;background:#b98cff;color:#17082e;font-size:15px;font-weight:700;margin-top:10px}
+.nxP .zbtn.zs{background:#32264e;color:#fff}.nxP .zbtn:disabled{opacity:.45}
+.nxP .zseg{display:flex;gap:6px}.nxP .zseg button{flex:1;height:44px;border-radius:22px;background:#262138;color:#e2e2e6;font-size:14px}.nxP .zseg button.on{background:#f2f2f5;color:#0b0b0e;font-weight:700}
+.nxP .zin{display:flex;align-items:center;gap:8px;height:48px;border-bottom:1px solid #6a6284;margin-top:6px}.nxP .zin span{color:#c9c5d6;font-size:13px;flex:none;min-width:48px}
+.nxP .zin input{flex:1;min-width:0;height:44px;font-size:16px;color-scheme:dark;-webkit-appearance:none;appearance:none}
+.nxP .zbar{height:8px;border-radius:4px;background:#2a2440;overflow:hidden;margin-top:8px}.nxP .zbar i{display:block;height:100%;background:#b98cff;border-radius:4px}
+.nxP .zq{padding:2px 0 10px;font-size:14px}.nxP .zq div{display:flex;gap:8px;margin-top:8px}.nxP .zq button{flex:1;height:44px;border-radius:22px;background:#32264e;font-weight:700}.nxP .zq .zd{background:#ff6b6b;color:#25040a}
+.nxP .zpos{color:#7cf0a8}.nxP .zneg{color:#ff9aa8}
+.nxP .zar{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#dcc8ff}
+#nxToast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;width:min(360px,calc(100% - 24px));box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:18px;background:rgba(28,22,48,.96);border:1px solid #6b55a8;color:#fff;font:600 13px "Murecho","Noto Sans JP",sans-serif;transition:transform .35s;text-align:left;-webkit-tap-highlight-color:transparent}
+#nxToast.on{transform:translate(-50%,0)}#nxToast small{display:block;font-weight:400;color:#c9c5d6;font-size:12px}
+@media (prefers-reduced-motion: reduce){#nxToast{transition:none}}`;document.head.appendChild(css2);
+
+const X=ic('<path d="M6 6l12 12M18 6L6 18"/>',24),TR=ic('<path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/>',20);
+function panel(id,title){const el=document.createElement('div');el.className='nxP';el.id=id;el.setAttribute('role','dialog');el.setAttribute('aria-label',title);
+  el.innerHTML=`<div class="zhd"><b>${title}</b><button class="zx" aria-label="閉じる">${X}</button></div><div class="zms" role="status"></div><div class="zbd"></div>`;
+  document.body.appendChild(el);const p={el,bd:el.querySelector('.zbd'),ms:el.querySelector('.zms'),draw:()=>{}};
+  el.querySelector('.zx').onclick=()=>{el.classList.remove('on');data();};
+  p.open=()=>{p.ms.textContent='';p.draw();el.classList.add('on');p.bd.scrollTop=0;};return p;}
+async function keep(p,msg){const el=document.createElement('i');try{render();}catch(_){}try{renderSettings();}catch(_){}await Promise.race([save(el),wait(5000)]);p.ms.textContent=/できま/.test(el.textContent)?'保存できなかったよ。電波を確認してね':msg;}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const md2=s=>{const d=new Date(s+'T00:00');return (d.getMonth()+1)+'/'+d.getDate();};
+const prevK=k=>{let [y,m]=k.split('-').map(Number);m--;if(!m){m=12;y--;}return y+'-'+String(m).padStart(2,'0');};
+const nextK=k=>{let [y,m]=k.split('-').map(Number);m++;if(m>12){m=1;y++;}return y+'-'+String(m).padStart(2,'0');};
+const lsG=k=>{try{return localStorage.getItem(k);}catch(_){return null;}},lsS=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
+const WHO={'自分':'MARU','心愛':'KOKOA','2人':'2人'};
+
+/* ===== 1. 支払いのお知らせ ===== */
+const NT=panel('nxNt','支払いのお知らせ');
+const dueIn=n=>{try{const L=[...overdueList().map(x=>({...x,od:1,diff:-1})),...dueList().L.filter(x=>x.diff>=0&&x.diff<=n)];return L.filter(x=>!isPaid(x.pk));}catch(_){return [];}};
+const ND=()=>+S.notifyDays||10;
+function ics(){
+  const esc2=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),dd=d=>ymd(d).replace(/-/g,''),N0=ND(),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoaMaru//koamaru//JA','CALSCALE:GREGORIAN','X-WR-CALNAME:こあまる家の支払い'];
+  const alarm=()=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:支払いの'+N0+'日前','TRIGGER:-P'+(N0-1)+'DT15H','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:支払いは明日','TRIGGER:-PT15H','END:VALARM'];
+  const ev=(uid,title,d,rr)=>{const e=new Date(d);e.setDate(e.getDate()+1);L.push('BEGIN:VEVENT','UID:'+uid+'@coamaru','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),'DTSTART;VALUE=DATE:'+dd(d),'DTEND;VALUE=DATE:'+dd(e),'SUMMARY:'+esc2(title));if(rr)L.push(rr);L.push(...alarm(),'END:VEVENT');};
+  const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return (h>>>0).toString(36);};let n=0;
+  const rep=(id,name,amt,day,w)=>{if(!(+day>=1&&+day<=31))return;const nd=nextDue(+day).date;ev('m-'+hash(id),`【こあまる家】${name} ¥${N(amt)}（${WHO[w]||'MARU'}）`,nd,'RRULE:FREQ=MONTHLY;BYMONTHDAY='+(+day<=28?+day:-1));n++;};
+  ((S.fixed||{}).me||[]).forEach(f=>rep(fid('me',f),f.label,f.amount,f.day,'自分'));((S.fixed||{}).ko||[]).forEach(f=>rep(fid('ko',f),f.label,f.amount,f.day,'心愛'));
+  (S.subs||[]).forEach(s=>rep(sid(s),s.name,s.amount,s.day,s.who||'自分'));
+  Object.values(S.extras||{}).flat().forEach(x=>{if(!x||!x.date||x.date<todayStr)return;const pk=xid(x)+'|'+x.date;if(isPaid(pk))return;ev('x-'+hash(pk),`【こあまる家】${splitL(x.label)[0]} ¥${N(x.amount)}（${WHO[x.who]||'MARU'}）`,new Date(x.date+'T00:00'));n++;});
+  L.push('END:VCALENDAR');return {text:L.join('\r\n'),n};}
+async function toCal(){const {text,n}=ics();if(!n){NT.ms.textContent='入れる支払いがないよ';return;}
+  const f=new File([text],'koamaru-shiharai.ics',{type:'text/calendar'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'こあまる家の支払い'});NT.ms.textContent='共有の画面から「カレンダー」を選んでね';return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download='koamaru-shiharai.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  NT.ms.textContent='ファイルを開いて、カレンダーに追加してね';}
+NT.draw=()=>{const L=dueIn(ND()),perm=('Notification' in window)?Notification.permission:'none',on=lsG('nxTo')!=='0';
+  NT.bd.innerHTML=`<h3>${ND()}日以内の支払い</h3><div class="zcd">${L.length?L.map(x=>`<div class="zr"><div class="zt"><b>${E(splitL(x.n)[0])}</b><span class="zsm">${x.od?'<span class="zneg">未払い</span>':x.diff===0?'今日':x.diff===1?'明日':'あと'+x.diff+'日'}　${(x.date.getMonth()+1)+'/'+x.date.getDate()}　${WHO[x.w]||'MARU'}</span></div><span class="zy">¥${N(x.a)}</span></div>`).join(''):'<p class="zsm" style="margin:6px 0">近い支払いはないよ</p>'}</div>
+  <h3>アプリを開いたとき</h3><div class="zcd"><div class="zr"><div class="zt"><b>上にお知らせを出す</b><span class="zsm">${ND()}日以内の支払いがあると、1日1回出るよ</span></div><button class="zpl" data-n="tog" role="switch" aria-checked="${on}" aria-label="アプリを開いたときのお知らせ" style="width:56px">${on?'<b style="color:#b98cff">ON</b>':'<span>OFF</span>'}</button></div>
+  <div class="zr"><div class="zt"><b>スマホの通知</b><span class="zsm">${perm==='granted'?'許可ずみ。開いたとき、今日・明日の支払いを通知で出すよ':perm==='denied'?'ブロックされているよ。スマホの設定から許可できるよ':perm==='none'?'このスマホでは使えないよ':'許可すると、開いたときに今日・明日の支払いを通知で出すよ'}</span></div>${perm==='default'?'<button class="zpl" data-n="perm" style="width:64px;color:#b98cff;font-weight:700">許可</button>':''}</div></div>
+  <h3>アプリを開かなくても知らせる</h3><div class="zcd"><p class="zsm" style="margin:0">スマホのカレンダーに支払い日を入れると、<b style="color:#fff">${ND()}日前と前日の朝9時</b>にカレンダーが知らせてくれるよ。毎月の支払いは、毎月くり返しで入るよ。</p><button class="zbtn" data-n="cal">カレンダーに入れる</button><p class="zsm" style="margin:8px 0 0">金額や日にちを変えたときは、前の予定を消してからもう一度入れてね。</p></div>`;};
+NT.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-n]');if(!b)return;const a=b.dataset.n;
+  if(a==='tog'){lsS('nxTo',lsG('nxTo')==='0'?'1':'0');NT.draw();}
+  else if(a==='perm'){try{await Notification.requestPermission();}catch(_){}NT.draw();notifyNow(true);}
+  else if(a==='cal')toCal();});
+const toast=document.createElement('button');toast.id='nxToast';toast.type='button';toast.setAttribute('aria-live','polite');document.body.appendChild(toast);
+let tt;toast.onclick=()=>{toast.classList.remove('on');try{window.nxPay&&window.nxPay();}catch(_){}};
+function notifyNow(force){
+  if(!force&&(document.getElementById('nxS')||!window.__nxReady))return setTimeout(()=>notifyNow(force),800);
+  const day=todayStr,L=dueIn(ND());if(!L.length)return;
+  if(lsG('nxTo')!=='0'&&(force||lsG('nxTd')!==day)){lsS('nxTd',day);const x=L[0],more=L.length-1;
+    toast.innerHTML=`${ic('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.300 21a1.940 1.940 0 0 0 3.400 0"/>',22)}<span>${x.od?'未払い':x.diff===0?'今日':x.diff===1?'明日':'あと'+x.diff+'日'}：${E(splitL(x.n)[0])} ¥${N(x.a)}${more?` ほか${more}件`:''}<small>タップで支払いの一覧</small></span>`;
+    toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),7000);}
+  try{if(('Notification' in window)&&Notification.permission==='granted'){const S2=L.filter(x=>x.diff<=1),k='nxNn'+day;if(S2.length&&(force||lsG(k)!=='1')){lsS(k,'1');
+    const body=S2.map(x=>`${x.od?'未払い':x.diff===0?'今日':'明日'} ${splitL(x.n)[0]} ¥${N(x.a)}`).join('\n'),o={body,icon:'icon-192.png',tag:'koamaru-pay'};
+    (navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification('こあまる家の支払い',o)):Promise.reject()).catch(()=>{try{new Notification('こあまる家の支払い',o);}catch(_){}});}}}catch(_){}
+}
+setTimeout(()=>notifyNow(false),1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)notifyNow(false);});
+
+/* ===== 2. 貯金 ===== */
+const SV=panel('nxSv','貯金');let svW='2人',svAsk='';
+SV.draw=()=>{const now=+S.savedNow||0,G=(S.goals||[]).filter(g=>g&&g.name),log=(S.saveLog||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id-a.id);
+  const goal=g=>{const tg=+g.target||0,p=tg>0?Math.min(1,now/tg):0;let left='';if(g.ym){const [y,m]=g.ym.split('-').map(Number),t=new Date(todayStr+'T00:00'),n=Math.max(0,(y-t.getFullYear())*12+(m-(t.getMonth()+1)));left=`${y}年${m}月まで・あと${n}か月`;
+      if(tg>now&&n>0)left+=`・毎月 ¥${N(Math.ceil((tg-now)/n))} で達成`;}
+    return `<div class="zcd"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:15px">${E(g.name)}</b><span class="zy">${tg?Math.round(p*100)+'%':''}</span></div><div class="zbar"><i style="width:${(p*100).toFixed(1)}%"></i></div><div class="zsm" style="margin-top:6px">${tg?`¥${N(now)} ／ 目標 ¥${N(tg)}`:'目標額は設定から入れられるよ'}${left?'<br>'+left:''}</div></div>`;};
+  SV.bd.innerHTML=`<div class="zcd" style="text-align:center"><div class="zsm">2人の貯金</div><div class="zbig">¥${N(now)}</div>${+S.saving?`<div class="zsm">毎月の予定 ¥${N(S.saving)}</div>`:''}</div>
+  ${G.map(goal).join('')}
+  <h3>貯金を記録する</h3><div class="zcd"><div class="zin"><span>金額</span><input id="svA" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="金額"></div>
+  <div class="zin"><span>日付</span><input id="svD" type="date" value="${todayStr}" aria-label="日付"></div><div class="zin"><span>メモ</span><input id="svM" autocomplete="off" placeholder="なくてOK" aria-label="メモ"></div>
+  <div class="zseg" style="margin-top:12px" role="group" aria-label="だれが">${['自分','心愛','2人'].map(w=>`<button data-s="w" data-v="${w}" class="${svW===w?'on':''}" aria-pressed="${svW===w}">${WHO[w]}</button>`).join('')}</div>
+  <div style="display:flex;gap:8px"><button class="zbtn" data-s="in">入れた</button><button class="zbtn zs" data-s="out">引き出した</button></div></div>
+  <h3>記録</h3><div class="zcd">${log.length?log.map(l=>`<div class="zr"><div class="zt"><b class="${l.amount<0?'zneg':'zpos'}">${l.amount<0?'引き出し':'入金'}</b><span class="zsm">${md2(l.date)}　${WHO[l.who]||''}${l.memo?'　'+E(l.memo):''}</span></div><span class="zy ${l.amount<0?'zneg':''}">${l.amount<0?'−':'+'}¥${N(l.amount)}</span><button class="zpl" data-s="ask" data-i="${l.id}" aria-label="この記録を削除">${TR}</button></div>${svAsk==l.id?`<div class="zq">この記録を消す？ 貯金の合計からも戻すよ。<div><button data-s="no">やめる</button><button class="zd" data-s="del" data-i="${l.id}">削除する</button></div></div>`:''}`).join(''):'<p class="zsm" style="margin:6px 0">まだ記録がないよ</p>'}</div>
+  <p class="znt">貯金の記録は、利用可能額には影響しないよ（毎月の貯金はもう予定に入っているから）。</p>`;};
+SV.bd.addEventListener('input',e=>{if(e.target.id==='svA'){const v=e.target.value.replace(/[^\d]/g,'');e.target.value=v?(+v).toLocaleString('ja-JP'):'';}});
+let svBusy=false;
+SV.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b||svBusy)return;const a=b.dataset.s;
+  if(a==='w'){svW=b.dataset.v;SV.bd.querySelectorAll('[data-s="w"]').forEach(x=>{const on=x.dataset.v===svW;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});return;}
+  if(a==='ask'){svAsk=b.dataset.i;SV.draw();return;}if(a==='no'){svAsk='';SV.draw();return;}
+  svBusy=true;try{
+    if(a==='in'||a==='out'){const n=+String($('svA').value).replace(/[^\d]/g,'');if(!n){SV.ms.textContent='金額を入れてね';$('svA').focus();return;}
+      const amt=a==='in'?n:-n;S.saveLog=S.saveLog||[];S.saveLog.push({id:Date.now(),date:$('svD').value||todayStr,amount:amt,who:svW,memo:$('svM').value.trim().slice(0,40)});S.savedNow=(+S.savedNow||0)+amt;
+      SV.draw();await keep(SV,a==='in'?`¥${N(n)} 入れたよ`:`¥${N(n)} 引き出したよ`);}
+    else if(a==='del'){const L=S.saveLog||[],i=L.findIndex(l=>String(l.id)===b.dataset.i);if(i>=0){S.savedNow=(+S.savedNow||0)-(+L[i].amount||0);L.splice(i,1);}svAsk='';SV.draw();await keep(SV,'削除したよ');}
+  }finally{svBusy=false;}});
+
+/* ===== 3. 2人の精算 ===== */
+const ST=panel('nxSt','2人の精算');let stK=null,stAsk=false;
+function settle(k){const R=(EXP||[]).filter(e=>e&&e.date&&keyOf(e.date)===k),inc=S.incomes||{},half=(S.settleRatio||'half')==='half',rk=half?.5:((+inc.ko||0)/((+inc.me||0)+(+inc.ko||0)||1));
+  let koOwe=0,meOwe=0,both=0,bMe=0,bKo=0,cross=0;
+  R.forEach(e=>{const a=+e.amount||0;if(!a)return;const p=payerOf(e)==='心愛'?'心愛':'マル',w=e.who||'自分';
+    const koShare=w==='2人'?a*rk:w==='心愛'?a:0;if(w==='2人'){both+=a;if(p==='心愛')bKo+=a;else bMe+=a;}else if((w==='心愛')!==(p==='心愛'))cross+=a;
+    if(p==='マル')koOwe+=koShare;else meOwe+=a-koShare;});
+  return {net:Math.round(koOwe-meOwe),both,bMe,bKo,cross,rk,n:R.length};}
+ST.draw=()=>{const k=stK||P,s=settle(k),done=(S.settled||{})[k],rest=done?s.net-(+done.net||0):s.net,dir=rest>0?'KOKOA → MARU':rest<0?'MARU → KOKOA':'';
+  ST.bd.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;gap:4px"><button class="zar" data-t="p" aria-label="前の期間">${ic('<path d="M14 6l-6 6 6 6"/>',20)}</button><b style="font-size:14px;min-width:120px;text-align:center">${labelOf(k)}</b><button class="zar" data-t="n" aria-label="次の期間">${ic('<path d="M10 6l6 6-6 6"/>',20)}</button></div>
+  <div class="zcd" style="text-align:center;margin-top:8px">${rest?`<div class="zsm">${done?'精算したあとに増えた分':'精算する金額'}</div><div class="zbig">¥${N(Math.abs(rest))}</div><div style="font-size:15px;font-weight:700;color:#dcc8ff;letter-spacing:.05em">${dir}</div><div class="zsm" style="margin-top:4px">${rest>0?'心愛がマルに払う':'マルが心愛に払う'}</div>`:`<div class="zbig" style="font-size:26px">${s.n?'精算はいらないよ':'まだ記録がないよ'}</div>`}${done?`<div class="zsm" style="margin-top:8px">✓ ${md2(done.at)} に ¥${N(Math.abs(done.net))} 精算ずみ</div>`:''}
+  ${rest?`<button class="zbtn" data-t="ok">精算した</button>`:''}${done?(stAsk?`<div class="zq" style="margin-top:8px">精算ずみを取り消す？<div><button data-t="no">やめる</button><button class="zd" data-t="undo">取り消す</button></div></div>`:`<button class="zbtn zs" data-t="ask">精算ずみを取り消す</button>`):''}</div>
+  <h3>くわしく</h3><div class="zcd"><div class="zr"><div class="zt"><b>2人の出費</b><span class="zsm">MARU ¥${N(s.bMe)}・KOKOA ¥${N(s.bKo)} 払った</span></div><span class="zy">¥${N(s.both)}</span></div>
+  <div class="zr"><div class="zt"><b>相手の分を立て替え</b><span class="zsm">相手の個人の出費を払った分</span></div><span class="zy">¥${N(s.cross)}</span></div></div>
+  <h3>2人の出費の分け方</h3><div class="zseg" role="group" aria-label="分け方">${[['half','半分ずつ'],['income','給料の割合']].map(([v,l])=>`<button data-t="r" data-v="${v}" class="${(S.settleRatio||'half')===v?'on':''}" aria-pressed="${(S.settleRatio||'half')===v}">${l}</button>`).join('')}</div>
+  <p class="znt">${(S.settleRatio||'half')==='half'?'「2人」で記録した出費を半分ずつで計算しているよ。':`「2人」の出費を給料の割合（MARU ${Math.round((1-s.rk)*100)}：KOKOA ${Math.round(s.rk*100)}）で分けているよ。`}記録した出費だけで計算していて、家賃などの固定費やサブスクは入っていないよ。</p>`;};
+let stBusy=false;
+ST.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-t]');if(!b||stBusy)return;const a=b.dataset.t,k=stK||P;
+  if(a==='p'){stK=prevK(k);stAsk=false;ST.ms.textContent='';ST.draw();return;}if(a==='n'){stK=nextK(k);stAsk=false;ST.ms.textContent='';ST.draw();return;}
+  if(a==='ask'){stAsk=true;ST.draw();return;}if(a==='no'){stAsk=false;ST.draw();return;}
+  stBusy=true;try{
+    if(a==='r'){S.settleRatio=b.dataset.v;ST.draw();await keep(ST,'分け方を変えたよ');}
+    else if(a==='ok'){const s=settle(k);S.settled=S.settled||{};S.settled[k]={net:s.net,at:todayStr};ST.draw();await keep(ST,'精算ずみにしたよ');}
+    else if(a==='undo'){if(S.settled)delete S.settled[k];stAsk=false;ST.draw();await keep(ST,'取り消したよ');}
+  }finally{stBusy=false;}});
+ST.open0=ST.open;ST.open=()=>{stK=P;stAsk=false;ST.open0();};
+
+/* ===== 5. 月のふりかえり ===== */
+const RV=panel('nxRv','月のふりかえり');let rvK=null;
+function spend(k){const R=(EXP||[]).filter(e=>e&&e.date&&keyOf(e.date)===k);let t=0;const C={};let big=null;
+  R.forEach(e=>{const a=+e.amount||0;t+=a;const c=e.category||'その他';C[c]=(C[c]||0)+a;if(!big||a>+big.amount)big=e;});return {t,C,big,n:R.length};}
+RV.draw=()=>{const k=rvK||P,s=spend(k),pv=spend(prevK(k)),c=calc(k),top=Object.entries(s.C).sort((a,b)=>b[1]-a[1]),[y,m]=k.split('-').map(Number);
+  const start=new Date(y,m-1,25),end=new Date(y,m,24),t0=new Date(todayStr+'T00:00'),days=Math.max(1,Math.round(((k===NOWK?t0:end)-start)/864e5)+1);
+  const diff=s.t-pv.t,svIn=(S.saveLog||[]).filter(l=>l.date&&keyOf(l.date)===k).reduce((a,l)=>a+(+l.amount||0),0),st=settle(k),done=(S.settled||{})[k];
+  const say=[];if(!s.n)say.push('この期間はまだ記録がないよ。');else{
+    if(pv.n){const up=Object.entries(s.C).map(([cc,v])=>[cc,v-(pv.C[cc]||0)]).sort((a,b)=>b[1]-a[1])[0];
+      say.push(diff>0?`前の期間より ¥${N(diff)} 多く使ったよ。${up&&up[1]>0?`いちばん増えたのは「${up[0]}」（+¥${N(up[1])}）。`:''}`:diff<0?`前の期間より ¥${N(-diff)} 少なくすんだよ。えらい！`:'前の期間とほぼ同じ使い方だよ。');}
+    if(top[0]&&s.t>0&&top[0][1]/s.t>=.4)say.push(`「${top[0][0]}」が全体の${Math.round(top[0][1]/s.t*100)}%をしめているよ。`);
+    say.push((+c.left||0)<0?`今のままだと ¥${N(-c.left)} 足りなくなりそう。次の給料までは少しおさえよう。`:`のこり ¥${N(c.left)}。${k===NOWK?'このまま給料日まで乗りきれそう！':''}`);}
+  if(st.net&&!done)say.push(`2人の精算がまだだよ（${st.net>0?'KOKOA → MARU':'MARU → KOKOA'} ¥${N(Math.abs(st.net))}）。`);
+  RV.bd.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;gap:4px"><button class="zar" data-v="p" aria-label="前の期間">${ic('<path d="M14 6l-6 6 6 6"/>',20)}</button><b style="font-size:14px;min-width:120px;text-align:center">${labelOf(k)}</b><button class="zar" data-v="n" aria-label="次の期間">${ic('<path d="M10 6l6 6-6 6"/>',20)}</button></div>
+  <div class="zcd" style="margin-top:8px"><div class="zsm">使った額（記録した出費）</div><div class="zbig">¥${N(s.t)}</div><div class="zsm">${pv.n?(diff>0?`<span class="zneg">前の期間より +¥${N(diff)}</span>`:diff<0?`<span class="zpos">前の期間より −¥${N(-diff)}</span>`:'前の期間と同じ'):'前の期間の記録はないよ'}　・1日あたり ¥${N(s.t/days)}</div></div>
+  <div class="zcd" style="border-color:#6b55a8">${say.map(x=>`<p style="margin:4px 0;font-size:14px">${E(x)}</p>`).join('')}</div>
+  ${top.length?`<h3>多かったもの</h3><div class="zcd">${top.slice(0,5).map(([cc,v])=>`<div class="zr"><div class="zt"><b>${E(cc)}</b><div class="zbar" style="margin-top:4px"><i style="width:${(v/top[0][1]*100).toFixed(1)}%"></i></div></div><span class="zy">¥${N(v)}</span></div>`).join('')}</div>`:''}
+  ${s.big?`<h3>いちばん大きかった出費</h3><div class="zcd"><div class="zr"><div class="zt"><b>${E(s.big.item||s.big.shop||s.big.category||'')}</b><span class="zsm">${md2(s.big.date)}　${E(s.big.category||'')}</span></div><span class="zy">¥${N(s.big.amount)}</span></div></div>`:''}
+  <h3>この期間のお金</h3><div class="zcd"><div class="zr"><div class="zt"><b>2人の収入</b></div><span class="zy">¥${N(c.inc)}</span></div><div class="zr"><div class="zt"><b>のこり（利用可能額）</b></div><span class="zy ${(+c.left||0)<0?'zneg':''}">${(+c.left||0)<0?'−':''}¥${N(c.left)}</span></div><div class="zr"><div class="zt"><b>貯金に入れた</b></div><span class="zy">¥${N(svIn)}</span></div></div>`;};
+RV.bd.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=rvK||P;rvK=b.dataset.v==='p'?prevK(k):nextK(k);RV.draw();RV.bd.scrollTop=0;});
+RV.open0=RV.open;RV.open=()=>{rvK=P;RV.open0();};
+// 給料日の3日前から、その期間に1回だけ自動で開く
+(function auto(){if(document.getElementById('nxS')||!window.__nxReady)return setTimeout(auto,1000);
+  const [y,m]=NOWK.split('-').map(Number),left=Math.round((new Date(y,m,25)-new Date(todayStr+'T00:00'))/864e5),key='nxRv'+NOWK;
+  if(left<=3&&lsG(key)!=='1'&&spend(NOWK).n){lsS(key,'1');setTimeout(()=>{if(!document.querySelector('.nxP.on,#nxY.on,#nxE.on'))RV.open();},900);}})();
+
+/* ===== 入り口：設定のいちばん上と、ホームの「今月の貯金」 ===== */
+(function(){const bx=document.querySelector('#stSheet .bx');if(!bx)return;const first=bx.querySelector('.acc');
+  [['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccSt','2人の精算',()=>{const s=settle(P),d=(S.settled||{})[P],r=d?s.net-d.net:s.net;return r?'¥'+N(Math.abs(r)):'OK';},ST],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT]].forEach(([id,t,sm,pn])=>{
+    const a=document.createElement('div');a.className='acc';a.id=id;a.innerHTML=`<button type="button" class="ah"><span>${t}</span><span class="sm"></span><span class="ch">${typeof LI==='function'?LI('chevron-right'):'›'}</span></button>`;
+    const up=()=>{try{a.querySelector('.sm').textContent=sm();}catch(_){}};up();a._up=up;
+    a.querySelector('.ah').onclick=()=>{$('stSheet').classList.remove('on');pn.open();};first?bx.insertBefore(a,first):bx.appendChild(a);});
+  try{icons();}catch(_){}
+  const st=$('stSheet');if(st)new MutationObserver(()=>{if(st.classList.contains('on'))bx.querySelectorAll('#stAccSv,#stAccSt,#stAccRv,#stAccNt').forEach(a=>a._up&&a._up());}).observe(st,{attributes:true,attributeFilter:['class']});
+  const sv=$('nxSave');if(sv){const c=sv.parentNode;c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('aria-label','貯金を開く');c.style.cursor='pointer';c.onclick=()=>SV.open();c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();SV.open();}};}
+})();
+window.nxOpenPanel=n=>({sv:SV,st:ST,rv:RV,nt:NT})[n].open();
+// 開いているあいだに記録が変わったら描きなおす
+try{const R1=window.render;window.render=function(){const r=R1.apply(this,arguments);try{document.querySelectorAll('.nxP.on').forEach(el=>{const p={nxSv:SV,nxSt:ST,nxRv:RV,nxNt:NT}[el.id];const ae=document.activeElement;if(p&&!(ae&&ae.tagName==='INPUT'&&el.contains(ae)))p.draw();});}catch(_){}return r;};}catch(_){}
+})();
+
 /* ---------- 設定に「SoNa」を置く ---------- */
 (function(){const bx=document.querySelector('#stSheet .bx');if(!bx)return;const a=document.createElement('div');a.className='acc';a.id='stAccS';
 a.innerHTML='<button type="button" class="ah"><span>SoNa</span><span class="sm">話して記録・相談</span><span class="ch">'+(typeof LI==='function'?LI('chevron-right'):'›')+'</span></button>';
