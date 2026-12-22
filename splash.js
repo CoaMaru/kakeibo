@@ -6,7 +6,7 @@ const css=document.createElement('style');css.textContent=`#nxS{position:fixed;i
 .nxCity::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--lift,0px) + 1px);background:#040308}
 .nxSt{position:absolute;left:50%;top:0;width:390px;transform-origin:0 0}
 #nxS canvas{position:absolute;left:0;width:390px;height:620px}
-#nxS img{position:absolute;left:131px;width:128px;height:auto;opacity:0;filter:drop-shadow(0 0 14px rgba(185,140,255,.55))}`;document.head.appendChild(css);
+#nxS img{position:absolute;left:147px;width:96px;height:auto;opacity:0;filter:drop-shadow(0 0 14px rgba(185,140,255,.55))}`;document.head.appendChild(css);
 const safe=document.createElement('div');safe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';document.body.appendChild(safe);
 // 画面の大きさからの位置決め（ホームと立ち上げで同じものを使う）
 window.nxL=function(){
@@ -84,7 +84,7 @@ const ez=t=>t<0?0:t>1?1:t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, cl=t=>Math.max(0,Ma
 function sceneDrift(g,t){
   const bk=ez((t-3.7)/1.0), tip=1-(1-(window.__nxF||0))*bk;
   g.clearRect(0,0,390,620);
-  const p=ez(t/2.5), up=ez((t-2.35)/.9), pit=.78+(Math.PI/2-.78)*up, cam={pitch:pit,cx:195,cy:330-126*up,s:43+-2.13*up,persp:.02*(1-up)},V=CAR.view(cam),R=3.4;
+  const p=ez(t/2.5), up=ez((t-2.35)/.9), pit=.78+(Math.PI/2-.78)*up, cam={pitch:pit,cx:195,cy:330-126*up,s:43-12.4*up,persp:.02*(1-up)},V=CAR.view(cam),R=3.4;
   const A=f=>(-135-270*f)*Math.PI/180, pt=(a,r)=>V([Math.cos(a)*r,Math.sin(a)*r,0]);
   const path=(r,f0,f1,col,w)=>{if(f1<=f0)return;g.beginPath();for(let i=0;i<=100;i++){const q=pt(A(f0+(f1-f0)*i/100),r);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.stroke();};
   if(bk>0)path(R,0,1,'#55555c',2);path(R+.11,0,Math.min(p,tip),'#b98cff',5);g.globalAlpha=.55*(1-up);path(R-.30,0,p,'#8d6fc0',3);g.globalAlpha=1;
@@ -101,7 +101,7 @@ const s=document.createElement('div');s.id='nxS';s.setAttribute('aria-label','�
 s.innerHTML='<div class="nxCity"></div><div class="nxSt"><canvas width="780" height="1240" aria-hidden="true"></canvas><img src="logo-mark.webp" alt="" width="280" height="358"></div>';
 document.body.appendChild(s);
 const cv=s.querySelector('canvas'),lg=s.querySelector('img'),g=cv.getContext('2d');
-const place=()=>{const L=window.nxL(),my=L.top+143;s.querySelector('.nxSt').style.transform=`translate(${-195*L.s}px,0) scale(${L.s})`;s.querySelector('.nxCity').style.setProperty('--lift',L.lift*L.s+'px');cv.style.top=(my-204)+'px';lg.style.top=(my-86)+'px';};
+const place=()=>{const L=window.nxL(),my=L.top+116;s.querySelector('.nxSt').style.transform=`translate(${-195*L.s}px,0) scale(${L.s})`;s.querySelector('.nxCity').style.setProperty('--lift',L.lift*L.s+'px');cv.style.top=(my-204)+'px';lg.style.top=(my-65)+'px';};
 place();addEventListener('resize',place);
 let hold=0,done=false,last=null,t=0,raf,loaded=false;
 const boot=()=>{loaded=true;};
