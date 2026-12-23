@@ -420,11 +420,11 @@ NT.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-n]');if
   else if(a==='perm'){try{await Notification.requestPermission();}catch(_){}NT.draw();notifyNow(true);}
   else if(a==='cal')toCal();});
 const toast=document.createElement('button');toast.id='nxToast';toast.type='button';toast.setAttribute('aria-live','polite');document.body.appendChild(toast);
-let tt;toast.onclick=()=>{toast.classList.remove('on');try{window.nxPay&&window.nxPay();}catch(_){}};
+let tt,tgo=null;toast.onclick=()=>{toast.classList.remove('on');try{tgo?tgo():window.nxPay&&window.nxPay();}catch(_){}};
 function notifyNow(force){
   if(!force&&(document.getElementById('nxS')||!window.__nxReady))return setTimeout(()=>notifyNow(force),800);
   const day=todayStr,L=dueIn(ND());if(!L.length)return;
-  if(lsG('nxTo')!=='0'&&(force||lsG('nxTd')!==day)){lsS('nxTd',day);const x=L[0],more=L.length-1;
+  if(lsG('nxTo')!=='0'&&(force||lsG('nxTd')!==day)){lsS('nxTd',day);tgo=null;const x=L[0],more=L.length-1;
     toast.innerHTML=`${ic('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.300 21a1.940 1.940 0 0 0 3.400 0"/>',22)}<span>${x.od?'未払い':x.diff===0?'今日':x.diff===1?'明日':'あと'+x.diff+'日'}：${E(splitL(x.n)[0])} ¥${N(x.a)}${more?` ほか${more}件`:''}<small>タップで支払いの一覧</small></span>`;
     toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),7000);}
   try{if(('Notification' in window)&&Notification.permission==='granted'){const S2=L.filter(x=>x.diff<=1),k='nxNn'+day;if(S2.length&&(force||lsG(k)!=='1')){lsS(k,'1');
@@ -512,17 +512,46 @@ RV.open0=RV.open;RV.open=()=>{rvK=P;RV.open0();};
   const [y,m]=NOWK.split('-').map(Number),left=Math.round((new Date(y,m,25)-new Date(todayStr+'T00:00'))/864e5),key='nxRv'+NOWK;
   if(left<=3&&lsG(key)!=='1'&&spend(NOWK).n){lsS(key,'1');setTimeout(()=>{if(!document.querySelector('.nxP.on,#nxY.on,#nxE.on'))RV.open();},900);}})();
 
+/* ===== 6. メールの報告（マルのGmailから。中身は mail の Apps Script が読む） ===== */
+const MAIL_URL=window.COAMARU_MAIL_URL||'https://script.google.com/macros/s/AKfycbwQOZaxpRME-902oeY71jeivLkc1F2UToQk5ZBdTJ68OuHityecpyx6A4jw-t3D7b73aQ/exec'; // 開けるのは2人のログインだけ
+const mlSkip=x=>/run failed|run cancelled|\bPR\b|開始のお知らせ/i.test(x.s||'');
+const ML=panel('nxMl','メールの報告');let mlL=null,mlSt='',mlBusy=false,mlAt=0;
+const MK={warn:['確認してね','#ff6b6b'],pay:['支払い','#ffc857'],paid:['支払い済み','#2ef2b0'],book:['予約','#7fd4ff'],ship:['配達','#b98cff']};
+const mlSeen=()=>+lsG('nxMlS')||0,mlNew=()=>(mlL||[]).filter(x=>x.at>mlSeen());
+const mlDay=d=>{const n=Math.round((new Date(d+'T00:00')-new Date(todayStr+'T00:00'))/864e5);return md2(d)+(n===0?'（今日）':n===1?'（明日）':n>1&&n<=10?`（あと${n}日）`:'');};
+const mlRow=x=>{const [t,c]=MK[x.k]||['メール','#c9c5d6'];return `<div class="zr" style="padding:8px 0"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${c}"></span><div class="zt"><b>${E(x.n)}</b><span class="zsm" style="display:block;overflow-wrap:anywhere">${E(x.s)}</span><span class="zsm" style="color:${c}">${t}${x.d?'　'+mlDay(x.d):''}</span></div>${x.a?`<span class="zy">¥${N(x.a)}</span>`:''}</div>`;};
+let mlMark=0;
+ML.draw=()=>{const L=mlL||[],nw=L.filter(x=>x.at>mlMark),ol=L.filter(x=>x.at<=mlMark),up=ol.filter(x=>x.d&&x.d>=todayStr&&x.k!=='paid').sort((a,b)=>a.d.localeCompare(b.d)),rest=ol.filter(x=>!up.includes(x));
+  ML.bd.innerHTML=(mlSt?`<div class="zcd"><p style="margin:0;font-size:14px">${mlSt}</p></div>`:'')+(mlL?`<h3>新しいメール</h3><div class="zcd">${nw.length?nw.map(mlRow).join(''):'<p class="zsm" style="margin:6px 0">新しい報告はないよ</p>'}</div>
+  ${up.length?`<h3>これからの予定</h3><div class="zcd">${up.map(mlRow).join('')}</div>`:''}
+  ${rest.length?`<h3>前に見たメール</h3><div class="zcd">${rest.slice(0,15).map(mlRow).join('')}</div>`:''}`:mlSt?'':'<p class="zsm" style="margin-top:20px">読みこみ中…</p>')+`<button class="zbtn zs" data-m="re">もう一度読みこむ</button><p class="znt">この2週間のメールから、支払い・予約・配達だけを出しているよ。金額や日にちは自動で読み取ったものだから、大事なものは元のメールも見てね。</p>`;};
+async function mlLoad(force){
+  if(!MAIL_URL||mlBusy||(!force&&Date.now()-mlAt<240000))return;const u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(!u)return;
+  mlBusy=true;mlAt=Date.now();
+  try{const t=await u.getIdToken(),r=await fetch(MAIL_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t})}),j=await r.json();
+    if(!j.ok)throw j.code;mlL=(j.items||[]).filter(x=>!mlSkip(x));mlSt='';}
+  catch(e){mlSt=e==='denied'?'このアカウントでは見られないよ。':'⚠️ メールが読めなかったよ。電波か、Googleの許可を確認してね。';}
+  mlBusy=false;const a=$('stAccMl');if(a&&a._up)a._up();if(ML.el.classList.contains('on')){ML.draw();lsS('nxMlS',Math.max(mlSeen(),...(mlL||[]).map(x=>x.at)));}else mlToast();}
+function mlToast(){const L=mlNew();if(!L.length||lsG('nxTo')==='0')return;const k=String(L[0].at);if(lsG('nxMlT')===k)return;
+  if(document.getElementById('nxS')||!window.__nxReady||toast.classList.contains('on')||document.querySelector('.nxP.on,#nxY.on,#nxE.on'))return setTimeout(mlToast,1500);
+  lsS('nxMlT',k);const x=L[0];tgo=()=>ML.open();
+  toast.innerHTML=`${ic('<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',22)}<span>${(MK[x.k]||['メール'])[0]}：${E(x.n)}${x.a?' ¥'+N(x.a):x.d?' '+md2(x.d):''}${L.length>1?` ほか${L.length-1}件`:''}<small>新しいメール・タップで見る</small></span>`;
+  toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),7000);}
+ML.open0=ML.open;ML.open=()=>{mlMark=mlSeen();ML.open0();if(mlL)lsS('nxMlS',Math.max(mlMark,...mlL.map(x=>x.at)));mlLoad(false);};
+ML.bd.addEventListener('click',async e=>{if(!e.target.closest('[data-m="re"]'))return;ML.ms.textContent='読みこみ中…';await mlLoad(true);ML.ms.textContent=mlSt?'':'最新だよ';});
+if(MAIL_URL){setTimeout(()=>mlLoad(false),3000);setInterval(()=>{if(!document.hidden)mlLoad(false);},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mlLoad(false);});}
+
 /* ===== 入り口：設定のいちばん上と、ホームの「今月の貯金」 ===== */
 (function(){const bx=document.querySelector('#stSheet .bx');if(!bx)return;const first=bx.querySelector('.acc');
-  [['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccSt','2人の精算',()=>{const s=settle(P),d=(S.settled||{})[P],r=d?s.net-d.net:s.net;return r?'¥'+N(Math.abs(r)):'OK';},ST],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT]].forEach(([id,t,sm,pn])=>{
+  [['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccSt','2人の精算',()=>{const s=settle(P),d=(S.settled||{})[P],r=d?s.net-d.net:s.net;return r?'¥'+N(Math.abs(r)):'OK';},ST],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
     const a=document.createElement('div');a.className='acc';a.id=id;a.innerHTML=`<button type="button" class="ah"><span>${t}</span><span class="sm"></span><span class="ch">${typeof LI==='function'?LI('chevron-right'):'›'}</span></button>`;
     const up=()=>{try{a.querySelector('.sm').textContent=sm();}catch(_){}};up();a._up=up;
     a.querySelector('.ah').onclick=()=>{$('stSheet').classList.remove('on');pn.open();};first?bx.insertBefore(a,first):bx.appendChild(a);});
   try{icons();}catch(_){}
-  const st=$('stSheet');if(st)new MutationObserver(()=>{if(st.classList.contains('on'))bx.querySelectorAll('#stAccSv,#stAccSt,#stAccRv,#stAccNt').forEach(a=>a._up&&a._up());}).observe(st,{attributes:true,attributeFilter:['class']});
+  const st=$('stSheet');if(st)new MutationObserver(()=>{if(st.classList.contains('on'))bx.querySelectorAll('#stAccSv,#stAccSt,#stAccRv,#stAccNt,#stAccMl').forEach(a=>a._up&&a._up());}).observe(st,{attributes:true,attributeFilter:['class']});
   const sv=$('nxSave');if(sv){const c=sv.parentNode;c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('aria-label','貯金を開く');c.style.cursor='pointer';c.onclick=()=>SV.open();c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();SV.open();}};}
 })();
-window.nxOpenPanel=n=>({sv:SV,st:ST,rv:RV,nt:NT})[n].open();
+window.nxOpenPanel=n=>({sv:SV,st:ST,rv:RV,nt:NT,ml:ML})[n].open();
 // 開いているあいだに記録が変わったら描きなおす
 try{const R1=window.render;window.render=function(){const r=R1.apply(this,arguments);try{document.querySelectorAll('.nxP.on').forEach(el=>{const p={nxSv:SV,nxSt:ST,nxRv:RV,nxNt:NT}[el.id];const ae=document.activeElement;if(p&&!(ae&&ae.tagName==='INPUT'&&el.contains(ae)))p.draw();});}catch(_){}return r;};}catch(_){}
 })();
