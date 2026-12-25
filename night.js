@@ -213,7 +213,7 @@ bump();setInterval(()=>{if(!document.hidden){data();lock();}},10000);document.ad
 try{if(EXP.length)window.__nxReady=1;const R0=window.render;window.render=function(){const r=R0.apply(this,arguments);window.__nxReady=1;bump();if(yy.classList.contains('on')&&!yBusy)drawY();return r;};}catch(_){}
 
 /* ---------- 出費入力：1画面 ---------- */
-const SH={'デート・旅行':'デート','趣味・買い物':'趣味'},TOP0=['外食','ガソリン','デート・旅行','ペット','医療・病院','車','保険'];
+const SH={'デート・旅行':'デート','医療・病院':'病院','趣味・買い物':'趣味'},TOP0=['外食','ガソリン','デート・旅行','ペット','医療・病院','車','保険'];
 /* カテゴリ：買い物はお店の名前（設定の「お店」＝S.shops [{n:名前}]）。お店で表せないものは KEEPC のまま。
    お店は LIVING（生活費）に数える。名前を変えたら S.shopMap（前の名前→今の名前）で前の記録も今の名前で出す。消したお店は S.shopGone に残し、前の記録は生活費のまま */
 const DROPC=['食費','日用品','趣味・買い物'],KEEPC=CATS.filter(c=>!DROPC.includes(c)),LIV0=LIVING.slice(),SCOL=['#b98cff','#6ad4ff','#ff8fc2','#8ce0b0','#ffc857','#ff9f7a','#8fa8ff','#d7a6ff'];
@@ -273,7 +273,7 @@ function drawE(){
     h+=`<div style="position:absolute;left:20px;right:20px;top:50px;bottom:0;overflow:auto">${gr('お店',shops().map(x=>x.n))}${gr('その他',KEEPC)}<p style="margin:0 0 12px;font-size:13px;line-height:1.7;color:#c9c5d6">お店は、設定の「お店」で追加できるよ。</p></div>`;B.innerHTML=h;return;}
   let y=50;
   if(st.inc)h+=`<div style="position:absolute;left:24px;right:24px;top:${y+14}px;font-size:15px;line-height:1.7;color:#dcdae6">お小遣いや返金など、給料のほかに入ったお金。入れると針が右へ戻るよ。</div>`;
-  else h+=`<div role="group" aria-label="カテゴリ" style="position:absolute;left:20px;right:20px;top:${y}px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${TOP.map(c=>chip('cat',c,SH[c]||c,c===st.cat,SH[c]?'':c.length>5?'font-size:12px;gap:3px;padding:0 4px;letter-spacing:-.02em':c.length>3?'font-size:12.5px;gap:3px;letter-spacing:-.02em':'')).join('')}${chip('more','',inTop?'・・・':st.cat,!inTop,inTop?'font-size:17px':'font-size:12px').replace('<button ','<button aria-label="ほかのカテゴリを見る'+(inTop?'':'。いまは'+E(st.cat))+'" ')}</div>`;
+  else h+=`<div role="group" aria-label="カテゴリ" style="position:absolute;left:20px;right:20px;top:${y}px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${TOP.map(c=>chip('cat',c,SH[c]||c,c===st.cat,SH[c]?'':c.length>5?'font-size:12px;gap:3px;padding:0 4px;letter-spacing:-.02em':c.length>3?'font-size:12.5px;gap:3px;letter-spacing:-.02em':'')).join('')}${chip('more','',inTop?'@@':st.cat,!inTop,inTop?'':'font-size:12px').replace('@@','<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:block;width:24px;height:24px"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>').replace('<button ','<button aria-label="ほかのカテゴリを見る'+(inTop?'':'。いまは'+E(st.cat))+'" ')}</div>`;
   y+=106;
   const W=st.who?'KOKOA':'MARU';
   h+=`<div class="bar" style="position:absolute;left:20px;right:20px;top:${y}px;display:flex;overflow:hidden"><button data-a="who" aria-label="払った人 ${W}。押すと切りかわる" style="flex:none;width:100px;height:44px;margin-right:6px;border-right:1px solid rgba(185,140,255,.28);color:${st.who?'#ff8fc2':'#c6a8ff'};text-shadow:0 0 10px ${st.who?'rgba(255,143,194,.7)':'rgba(198,168,255,.7)'};font-size:15px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;gap:6px">${W}${ic('<path d="M4 9h15l-4-4M20 15H5l4 4"/>',15)}</button><div class="pay">${M.map(p=>chip('pay',p,p,p===st.pay[st.who])).join('')}<span style="flex:none;width:4px"></span></div></div>`;
