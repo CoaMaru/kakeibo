@@ -76,7 +76,7 @@ function mgauge(cx,cy,R,q,labs,isRed,warn,id,mid,sub){const sm=R<80,P=(r,d)=>pol
 function dial(f,low){
   let o=mgauge(195,116,104,f,[...Array(11)].map((_,i)=>[i/10,i]),x=>x<=.2,low,'nxw');
   o+=mgauge(56,214,48,Math.min(1,RPM/8),[[0,'0'],[.5,'4'],[1,'8']],x=>x>=.75,RPMok&&RPM>=6,'nxw2',RPMok?Math.round(RPM*1000).toLocaleString('ja-JP'):'—','RPM');
-  o+=mgauge(334,214,48,UF,[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,UF>=.8,'nxw3',UTX,'USED %');
+  o+=mgauge(334,214,48,UF,[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,UF>=.8,'nxw3',UTX,'USED % ›');
   return o;
 }
 function half(a0,a1,f,col){const cx=290,cy=377,r=60,n=17;let o='';for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/(n-1);o+=`<path d="M${pol(cx,cy,r,a)}L${pol(cx,cy,r-13,a)}" stroke="${i/n<f?col:'#4a4658'}" stroke-width="4.5"/>`;}return o;}
@@ -94,7 +94,7 @@ home.innerHTML=`<div class="nxCity"></div><div class="nxSt" id="nxRoad"><div id=
 <button id="nxDueB" aria-label="支払いの一覧を開く" style="display:block;width:158px;box-sizing:border-box;text-align:left;margin:14px 6px 0!important;padding:12px 0 10px!important;border-top:1px solid #5a5272!important"><div id="nxDue1" style="font-size:12px;color:#dcc8ff;white-space:nowrap"></div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b id="nxDue2" style="font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><span class="nxN" id="nxDue3" style="font-size:17px;flex:none"></span></div><div style="display:flex;align-items:center;gap:2px;font-size:12px;color:#dcc8ff;margin-top:2px">一覧を見る${ic('<path d="M9 6l6 6-6 6"/>',14)}</div></button></div>
 <div class="a nxN" id="nxLiv" style="left:227px;width:80px;top:369px;text-align:center;font-size:13px"></div><div class="a nxN" id="nxUnp" style="left:273px;width:80px;top:369px;text-align:center;font-size:13px"></div>
 <div class="a" style="left:220px;width:80px;top:445px;text-align:center;font-size:12px;color:#dcdae6">生活費</div><div class="a" style="left:280px;width:80px;top:445px;text-align:center;font-size:12px;color:#dcdae6">未払い</div>
-<button class="a" id="nxGas" aria-label="ガソリンの詳細" style="left:214px;top:482px;width:152px;height:62px"><span style="position:absolute;left:11px;top:12px">${ic(FUEL,21)}</span><span style="position:absolute;right:10px;top:34px;font-size:12px;color:#dcdae6;white-space:nowrap">ガソリン 残り <b class="nxN" id="nxGasV" style="font-size:15px"></b></span></button>
+<button class="a" id="nxUsed" aria-label="使ったお金の一覧を開く" style="left:282px;top:160px;width:104px;height:108px;border-radius:52px"></button><button class="a" id="nxGas" aria-label="ガソリンの詳細" style="left:214px;top:482px;width:152px;height:62px"><span style="position:absolute;left:11px;top:12px">${ic(FUEL,21)}</span><span style="position:absolute;right:10px;top:34px;font-size:12px;color:#dcdae6;white-space:nowrap">ガソリン 残り <b class="nxN" id="nxGasV" style="font-size:15px"></b></span></button>
 </div>
 <div class="nxSt" id="nxV"><button class="nv m" id="nxA1" style="left:32px;width:118px;bottom:26px">${ic('<path d="M4.500 18a9 9 0 1 1 15 0M12 14l4-5"/>',20)}出費</button><button class="nv" id="nxA2" style="left:158px;width:112px;bottom:26px">${ic('<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',19)}サブスク</button><button class="nv" id="nxA3" style="left:278px;width:80px;bottom:26px">${ic('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',19)}設定</button></div>`;
 document.body.appendChild(home);
@@ -517,6 +517,42 @@ RV.open0=RV.open;RV.open=()=>{rvK=P;RV.open0();};
   const [y,m]=NOWK.split('-').map(Number),left=Math.round((new Date(y,m,25)-new Date(todayStr+'T00:00'))/864e5),key='nxRv'+NOWK;
   if(left<=3&&lsG(key)!=='1'&&spend(NOWK).n){lsS(key,'1');setTimeout(()=>{if(!document.querySelector('.nxP.on,#nxY.on,#nxE.on'))RV.open();},900);}})();
 
+/* ===== 8. 今期の出費の一覧（ホームの右のメーターから開く） ===== */
+const LS=panel('nxLs','使ったお金');let lsK=null,lsC='',lsO='',lsD='',lsBusy=false;
+const css4=document.createElement('style');css4.textContent=`
+#nxLs .fs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px -20px 4px;padding:0 20px}#nxLs .fs::-webkit-scrollbar{display:none}
+#nxLs .fc{flex:none;height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(185,140,255,.28);color:#c9c5d6;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}#nxLs .fc svg{width:17px;height:17px}
+#nxLs .fc.on{color:#fff;font-weight:700;border-color:${V};background:radial-gradient(ellipse at 50% 120%,rgba(185,140,255,.5),rgba(185,140,255,.08) 75%);box-shadow:0 0 12px rgba(185,140,255,.3)}
+#nxLs h3{display:flex;justify-content:space-between}
+#nxLs .lr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:left;color:#fff}#nxLs .lw{border-bottom:1px solid #2e2842}#nxLs .lw:last-child{border-bottom:0}
+#nxLs .li{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(185,140,255,.45);color:#d9c2ff;display:flex;align-items:center;justify-content:center}#nxLs .li svg{width:17px;height:17px}
+#nxLs .lt{flex:1;min-width:0}#nxLs .lt b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nxLs .lx{padding:0 0 14px 46px;font-size:13px;line-height:1.7;color:#c9c5d6;overflow-wrap:anywhere}#nxLs .lx button{height:44px;padding:0 18px;margin:8px 8px 0 0;border-radius:22px;border:1px solid #ff8f9c;color:#ff9aa8;font-size:14px}#nxLs .lx button.k{border-color:#6a6284;color:#e2e2e6}#nxLs .lx button.r{background:#d9405a;color:#fff;font-weight:700}`;document.head.appendChild(css4);
+const lsCat=e=>{const m=typeof OLDMAP!=='undefined'&&OLDMAP[e.category];return m||e.category||'その他';},lsPay=e=>(e.payer==='心愛'||(!e.payer&&e.who==='心愛'))?1:0;
+LS.draw=()=>{const k=lsK||P,A=(EXP||[]).filter(e=>e&&e.date&&keyOf(e.date)===k),sum=L=>L.reduce((a,e)=>a+(+e.amount||0),0),T=sum(A),C={};
+  A.forEach(e=>{const c=lsCat(e);C[c]=(C[c]||0)+(+e.amount||0);});if(lsC&&!C[lsC])lsC='';
+  const cs=Object.entries(C).sort((a,b)=>b[1]-a[1]),L=A.filter(e=>!lsC||lsCat(e)===lsC).sort((a,b)=>b.date.localeCompare(a.date)||(+b.ts||0)-(+a.ts||0)),t=sum(L),inc=+calc(k).inc||0,lk=typeof isLocked==='function'&&isLocked(k);
+  const old=LS.bd.querySelector('.fs'),sx=old?old.scrollLeft:0;let h=`<div style="display:flex;align-items:center;justify-content:center;gap:4px"><button class="zar" data-l="p" aria-label="前の期間">${ic('<path d="M14 6l-6 6 6 6"/>',20)}</button><b style="font-size:14px;min-width:120px;text-align:center">${labelOf(k)}</b><button class="zar" data-l="n" aria-label="次の期間">${ic('<path d="M10 6l6 6-6 6"/>',20)}</button></div>
+  <div class="zcd" style="margin-top:8px"><div class="zsm">${lsC?E(lsC)+'に使った額':'この期間に使った額'}　${L.length}件</div><div class="zbig">¥${N(t)}</div><div class="zsm">${lsC?(T>0?`全体（¥${N(T)}）の${Math.round(t/T*100)}%`:''):inc>0?`2人の収入 ¥${N(inc)} の${Math.round(T/inc*100)}%`:'2人の収入はまだ入っていないよ'}</div></div>`;
+  if(cs.length>1)h+=`<div class="fs" role="group" aria-label="カテゴリでしぼる"><button class="fc${lsC?'':' on'}" data-l="c" data-c="" aria-pressed="${!lsC}">すべて</button>${cs.map(([c,v])=>`<button class="fc${c===lsC?' on':''}" data-l="c" data-c="${E(c)}" aria-pressed="${c===lsC}">${icC(c)}${E(c)}　¥${N(v)}</button>`).join('')}</div>`;
+  if(!L.length)h+='<p class="znt" style="text-align:center;padding-top:24px">この期間の出費はまだないよ</p>';
+  let d='';L.forEach(e=>{if(e.date!==d){if(d)h+='</div>';d=e.date;h+=`<h3><span>${dl(d)}</span><span>¥${N(sum(L.filter(x=>x.date===d)))}</span></h3><div class="zcd" style="padding:4px 14px">`;}
+    const c=lsCat(e),o=lsPay(e),op=lsO===e.id;
+    h+=`<div class="lw"><button class="lr" data-l="o" data-id="${E(e.id)}" aria-expanded="${op}"><span class="li">${icC(c)}</span><span class="lt"><b>${E(e.item||e.shop||c)}</b><span class="zsm">${E(c)}・<span style="color:${o?'#ff8fc2':'#c6a8ff'}">${o?'KOKOA':'MARU'}</span>${e.method?'・'+E(e.method):''}</span></span><span class="zy">¥${N(e.amount)}</span></button>`;
+    if(op){const x=[e.who==='2人'?'2人の分':'',e.item&&e.shop?'お店：'+E(e.shop):'',e.memo?'メモ：'+E(e.memo):'',c==='ガソリン'&&+e.liters>0?E(e.liters)+'L':''].filter(Boolean).join('・');
+      h+=`<div class="lx">${x?`<div>${x}</div>`:''}${lk?'確定済みの期間だから、消すにはホームで鍵を開けてね':lsD===e.id?`<div style="color:#fff">この記録を消す？ 元には戻せないよ</div><button class="r" data-l="del" data-id="${E(e.id)}">${lsBusy?'消しています…':'消す'}</button><button class="k" data-l="no">やめる</button>`:`<button data-l="ask" data-id="${E(e.id)}">この記録を消す</button>`}</div>`;}
+    h+='</div>';});if(d)h+='</div>';
+  LS.bd.innerHTML=h;const f=LS.bd.querySelector('.fs');if(f)f.scrollLeft=sx;};
+LS.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-l]');if(!b||lsBusy)return;const a=b.dataset.l,k=lsK||P,y=LS.bd.scrollTop;LS.ms.textContent='';
+  if(a==='p'||a==='n'){lsK=a==='p'?prevK(k):nextK(k);lsC=lsO=lsD='';LS.draw();LS.bd.scrollTop=0;return;}
+  if(a==='c'){lsC=b.dataset.c;lsO=lsD='';}else if(a==='o'){lsO=lsO===b.dataset.id?'':b.dataset.id;lsD='';}else if(a==='ask')lsD=b.dataset.id;else if(a==='no')lsD='';
+  else if(a==='del'){const id=b.dataset.id;if(lsD!==id||!db)return;lsBusy=true;LS.draw();LS.bd.scrollTop=y;let r='ng';
+    try{r=await Promise.race([db.collection('expenses').doc(id).delete().then(()=>'ok'),wait(8000).then(()=>'late')]);}catch(_){}
+    lsBusy=false;if(r!=='ng')lsO=lsD='';LS.ms.textContent=r==='ok'?'消したよ':r==='late'?'電波が弱いみたい。つながったら消えるよ':'消せなかったよ。もう一度ためしてね';}
+  LS.draw();LS.bd.scrollTop=y;});
+LS.open0=LS.open;LS.open=()=>{lsK=P;lsC=lsO=lsD='';LS.ms.textContent='';LS.open0();LS.bd.scrollTop=0;};
+$('nxUsed').onclick=()=>LS.open();
+
 /* ===== 6. メールの報告（マルのGmailから。中身は mail の Apps Script が読む） ===== */
 const MAIL_URL=window.COAMARU_MAIL_URL||'https://script.google.com/macros/s/AKfycbwQOZaxpRME-902oeY71jeivLkc1F2UToQk5ZBdTJ68OuHityecpyx6A4jw-t3D7b73aQ/exec'; // 開けるのは2人のログインだけ
 const mlSkip=x=>/run failed|run cancelled|\bPR\b|開始のお知らせ/i.test(x.s||'');
@@ -673,9 +709,9 @@ PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';});
   const st=$('stSheet');if(st)new MutationObserver(()=>{if(st.classList.contains('on'))bx.querySelectorAll('#stAccSv,#stAccSt,#stAccRv,#stAccNt,#stAccMl').forEach(a=>a._up&&a._up());}).observe(st,{attributes:true,attributeFilter:['class']});
   const sv=$('nxSave');if(sv){const c=sv.parentNode;c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('aria-label','貯金を開く');c.style.cursor='pointer';c.onclick=()=>SV.open();c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();SV.open();}};}
 })();
-window.nxOpenPanel=n=>({ps:PS,sv:SV,st:ST,rv:RV,nt:NT,ml:ML})[n].open();
+window.nxOpenPanel=n=>({ls:LS,ps:PS,sv:SV,st:ST,rv:RV,nt:NT,ml:ML})[n].open();
 // 開いているあいだに記録が変わったら描きなおす
-try{const R1=window.render;window.render=function(){const r=R1.apply(this,arguments);try{document.querySelectorAll('.nxP.on').forEach(el=>{const p={nxSv:SV,nxSt:ST,nxRv:RV,nxNt:NT}[el.id];const ae=document.activeElement;if(p&&!(ae&&ae.tagName==='INPUT'&&el.contains(ae)))p.draw();});}catch(_){}return r;};}catch(_){}
+try{const R1=window.render;window.render=function(){const r=R1.apply(this,arguments);try{document.querySelectorAll('.nxP.on').forEach(el=>{const p={nxSv:SV,nxSt:ST,nxRv:RV,nxNt:NT,nxLs:LS}[el.id];const ae=document.activeElement;if(p&&!(ae&&ae.tagName==='INPUT'&&el.contains(ae)))p.draw();});}catch(_){}return r;};}catch(_){}
 })();
 
 /* ---------- 設定に「SoNa」を置く ---------- */
