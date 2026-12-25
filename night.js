@@ -30,12 +30,14 @@ const css=document.createElement('style');css.textContent=`
 #nx .nv{position:absolute;height:54px;border-radius:27px;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;background:#221a36;color:#e9ddff}
 #nx .nv.m{background:${V};color:#17082e}
 #nx .nv:active,#nxE .go:active{filter:brightness(1.15)}
-#nxE .chip{height:44px;border-radius:22px;background:#262138;color:#e2e2e6;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-#nxE .chip.on{background:#f2f2f5;color:#0b0b0e;font-weight:700}
-#nxE .md{height:44px;padding:0 10px;font-size:15px;color:#a9a5b8;border-bottom:2px solid transparent}#nxE .md.on{color:#fff;font-weight:700;border-color:${V}}
-#nxE .pay{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}#nxE .pay::-webkit-scrollbar{display:none}#nxE .pay .chip{flex:1 0 auto;min-width:72px;padding:0 14px;overflow:visible}
-#nxE .key{height:100%;font-family:"Saira","NumFX",sans-serif;font-size:30px}#nxE .key:active{background:rgba(185,140,255,.22);border-radius:20px}
-#nxE .memo{box-sizing:border-box;height:44px;border:0!important;border-bottom:1px solid #6a6284!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#fff;font:400 16px "Murecho","Noto Sans JP",sans-serif;padding:0;-webkit-user-select:text;user-select:text}#nxE .memo::placeholder{color:#b0acbe;opacity:1}
+#nxE .chip{height:44px;border-radius:22px;background:none;border:1px solid transparent;color:#aaa5bd;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 2px;display:flex;align-items:center;justify-content:center;gap:5px;transition:color .15s,box-shadow .2s}#nxE .chip svg{width:17px;height:17px;flex:none;stroke-width:1.6}
+#nxE .chip.on{color:#fff;font-weight:700;border-color:${V};background:radial-gradient(ellipse at 50% 120%,rgba(185,140,255,.5),rgba(185,140,255,.08) 75%);box-shadow:0 0 14px rgba(185,140,255,.35),inset 0 0 10px rgba(185,140,255,.18)}#nxE .chip.on svg{color:#d9c2ff;filter:drop-shadow(0 0 4px ${V})}
+#nxE .bar{border:1px solid rgba(185,140,255,.28);border-radius:23px;background:rgba(12,9,24,.55);box-sizing:border-box}
+#nxE .st{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .12s}#nxE .st:active{transform:scale(.94)}#nxE .st svg{position:absolute;inset:0;width:100%;height:100%}#nxE .st b{position:relative;font-size:18px;font-weight:700;letter-spacing:.08em;padding-left:.08em}#nxE .st.rd svg{filter:drop-shadow(0 0 9px rgba(185,140,255,.7))}
+#nxE .md{height:44px;padding:0 10px;font-size:15px;color:#8f8aa3;position:relative}#nxE .md.on{color:#fff;font-weight:700}#nxE .md.on::after{content:"";position:absolute;left:10px;right:10px;bottom:5px;height:2px;border-radius:1px;background:${V};box-shadow:0 0 8px ${V}}
+#nxE .pay{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}#nxE .pay::-webkit-scrollbar{display:none}#nxE .pay{height:44px;align-items:center;gap:2px}#nxE .pay .chip{flex:1 0 auto;min-width:64px;height:36px;padding:0 14px;overflow:visible;border-radius:18px}
+#nxE .key{height:100%;font-family:"Saira","NumFX",sans-serif;font-size:32px;font-weight:400;color:#f3f1fa}#nxE .key:active{background:radial-gradient(circle,rgba(185,140,255,.38),transparent 62%)}
+#nxE .memo{box-sizing:border-box;height:44px;border:0!important;border-bottom:1px solid rgba(185,140,255,.35)!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#fff;font:400 16px "Murecho","Noto Sans JP",sans-serif;padding:0;-webkit-user-select:text;user-select:text}#nxE .memo::placeholder{color:#b0acbe;opacity:1}
 #nxE .ndl{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #nxY{position:fixed;inset:0;z-index:185;display:none;flex-direction:column;background:linear-gradient(rgba(5,4,12,.80),rgba(5,4,12,.80)),url(night.svg) center bottom/100% auto no-repeat,#05050c;color:#fff;font-family:"Murecho","Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;line-height:1.5}#nxY.on{display:flex}
 #nxY button{font-family:inherit;color:inherit;border:0;background:none;padding:0;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#nxY button:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -215,10 +217,10 @@ const SH={'デート・旅行':'デート','趣味・買い物':'趣味'},TOP=['
 let st={s:'',cat:'食費',who:0,pay:['',''],inc:false,date:'',car:'me',more:false,done:null,busy:false,msg:''};
 try{Object.assign(st.pay,JSON.parse(localStorage.getItem('nxPay')||'[]'));}catch(_){}
 const me=()=>{try{const u=firebase.auth().currentUser;return u&&u.email==='f.kokoa11@gmail.com'?1:0;}catch(_){return 0;}};
-const ms=()=>{try{const A=(st.who?S.methods.ko:S.methods.me)||[];return A.length?A.map(m=>m.name):['現金'];}catch(_){return ['現金'];}};
+const ms=()=>{try{const A=(st.who?S.methods.ko:S.methods.me)||[];const n=A.length?A.map(m=>m.name):['現金'];return n.includes('振込')?n:[...n,'振込'];}catch(_){return ['現金','振込'];}};
 const ent=document.createElement('div');ent.id='nxE';ent.setAttribute('role','dialog');ent.setAttribute('aria-label','出費入力');
-ent.innerHTML=`<div class="nxCity"></div><div style="position:absolute;inset:0;background:rgba(5,4,12,.76)"></div><div class="nxSt" id="nxEC">
-<div id="nxET" style="position:absolute;left:0;width:390px;top:0"><svg width="390" height="262" viewBox="0 0 390 262" aria-hidden="true" style="position:absolute;left:0;top:0"><path d="M23 238A172 172 0 0 1 367 238" fill="none" stroke="#5a566a" stroke-width="2"/><g id="nxEk"></g><path id="nxE1" fill="none" stroke="${V}" stroke-width="5" stroke-linecap="round"/><g class="ndl" id="nxE3" style="transform-origin:195px 238px"><path d="M67 238L23 238" stroke="#07060d" stroke-width="11" stroke-linecap="round"/><path id="nxE2" d="M67 238L23 238" stroke="${V}" stroke-width="5" stroke-linecap="round"/></g></svg>
+ent.innerHTML=`<div class="nxCity"></div><div style="position:absolute;inset:0;background:linear-gradient(rgba(5,4,12,.6),rgba(5,4,12,.8) 45%,rgba(5,4,12,.72))"></div><div class="nxSt" id="nxEC">
+<div id="nxET" style="position:absolute;left:0;width:390px;top:0"><svg width="390" height="262" viewBox="0 0 390 262" aria-hidden="true" style="position:absolute;left:0;top:0"><defs><radialGradient id="nxEg" gradientUnits="userSpaceOnUse" cx="195" cy="238" r="172"><stop offset=".6" stop-color="${V}" stop-opacity="0"/><stop offset="1" stop-color="${V}" stop-opacity=".42"/></radialGradient></defs><path id="nxE0" fill="url(#nxEg)"/><path d="M23 238A172 172 0 0 1 367 238" fill="none" stroke="#4a4560" stroke-width="1.500"/><path d="M91 238A104 104 0 0 1 299 238" fill="none" stroke="rgba(185,140,255,.2)" stroke-width="1"/><g id="nxEk"></g><path id="nxE1" fill="none" stroke="${V}" stroke-width="4" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ${V})"/><g class="ndl" id="nxE3" style="transform-origin:195px 238px"><path d="M67 238L23 238" stroke="#07060d" stroke-width="9" stroke-linecap="round"/><path id="nxE2" d="M67 238L23 238" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/></g></svg>
 <div style="position:absolute;left:0;right:0;top:119px;text-align:center"><div id="nxEt" style="font-size:14px;color:#e4e2ee"></div><div class="nxN" id="nxEa" style="font-size:52px;letter-spacing:-.02em"></div><div id="nxEr" style="font-size:14px;color:#dcc8ff" aria-live="polite"></div><div id="nxEu" style="font-size:12px;color:#b9b4ca;margin-top:2px"></div></div></div>
 <button id="nxEx" aria-label="閉じる" style="position:absolute;left:6px;top:var(--st,0px);width:48px;height:48px;display:flex;align-items:center;justify-content:center;z-index:2">${ic('<path d="M6 6l12 12M18 6L6 18"/>',24)}</button>
 <button id="nxEd" style="position:absolute;right:12px;top:var(--st,0px);height:48px;padding:0 8px;font-size:14px;color:#dcc8ff;z-index:2">くわしく</button>
@@ -232,16 +234,19 @@ function gauge(){ // 0から始まって、使う金額のぶん針が上がる
   let left=0;try{left=+calc(NOWK).left||0;}catch(_){}
   const n=+st.s||0,r=st.done?st.done.rest:(st.inc?left+n:left-n),u=n<=10000?1000:n<=100000?10000:n<=1000000?100000:1000000,f=Math.min(1,n/(u*10));
   const over=!st.inc&&n>0&&r<0,col=st.inc?'#7cf0a8':over?'#ff6b6b':V;let o='';
-  for(let i=0;i<=50;i++){const q=i/50,a=180+180*q,M=i%5===0,on=q<=f+1e-6&&n>0;o+=`<path d="M${pol(195,238,164,a)}L${pol(195,238,164-(M?16:7),a)}" stroke="${on?'#fff':'#77738a'}" stroke-width="${M?3:1.5}"/>`;
-    if(M){const p=pol(195,238,135,a===180?183:a===360?357:a).split(' ');o+=`<text x="${p[0]}" y="${+p[1]+5}" text-anchor="middle" font-family="Saira,sans-serif" font-size="15" font-weight="600" fill="${on?'#fff':'#a5a2b2'}">${i/5}</text>`;}}
+  for(let i=0;i<=50;i++){const q=i/50,a=180+180*q,M=i%5===0,on=q<=f+1e-6&&n>0;o+=`<path d="M${pol(195,238,164,a)}L${pol(195,238,164-(M?16:7),a)}" stroke="${on?'#fff':'#77738a'}" stroke-width="${M?2.5:1.2}"/>`;
+    if(M){const p=pol(195,238,135,a===180?189:a===360?351:a).split(' ');o+=`<text x="${p[0]}" y="${+p[1]+5}" text-anchor="middle" font-family="Saira,sans-serif" font-size="15" font-weight="600" fill="${on?'#fff':'#a5a2b2'}">${i/5}</text>`;}}
   $('nxEk').innerHTML=o;
-  $('nxE1').setAttribute('d',f<.002?'M-9 -9':`M23 238A172 172 0 0 1 ${pol(195,238,172,180+180*f)}`);$('nxE1').setAttribute('stroke',col);$('nxE2').setAttribute('stroke',col);
+  $('nxE1').setAttribute('d',f<.002?'M-9 -9':`M23 238A172 172 0 0 1 ${pol(195,238,172,180+180*f)}`);$('nxE1').setAttribute('stroke',col);$('nxE0').setAttribute('d',f<.002||st.inc||over?'':`M195 238L23 238A172 172 0 0 1 ${pol(195,238,172,180+180*f)}Z`);$('nxE1').style.filter=`drop-shadow(0 0 6px ${col})`;
   $('nxE3').style.transform=`rotate(${(180*f).toFixed(2)}deg)`;
   $('nxEt').textContent=st.inc?'臨時収入':'出費';const A=$('nxEa'),l=N(n).length;A.innerHTML='<span style="font-size:calc(1em - 2px);margin-right:2px">¥</span>'+N(n);A.style.fontSize=l>7?'33px':l>6?'36px':'44px';
   const R=$('nxEr'),pre=st.done?'':'記録すると ';R.textContent=r<0?pre+'−¥'+N(r):pre+'あと ¥'+N(r);R.style.color=r<0?'#ff9aa8':'#dcc8ff';
-  $('nxEu').textContent='数字1つ ¥'+N(u);
+  $('nxEu').textContent='× ¥'+N(u);$('nxEu').setAttribute('aria-label','数字1つ ¥'+N(u));
   return {left,rest:r};
 }
+const icM={};function icC(c){ // カテゴリの線アイコン（いちど作ったら使いまわす）
+  if(icM[c]!=null)return icM[c];let h='';try{const n=c==='ガソリン'?'fuel':ICN[c];if(n){const d=document.createElement('div');d.style.display='none';d.innerHTML=LI(n);document.body.appendChild(d);icons();const v=d.querySelector('svg');if(v){v.setAttribute('aria-hidden','true');h=v.outerHTML;}d.remove();}}catch(_){}
+  return icM[c]=h;}
 function drawE(){
   const H=L.H||844,stp=parseFloat(getComputedStyle($('nxEC')).getPropertyValue('--st'))||0,sbp=parseFloat(getComputedStyle($('nxEC')).getPropertyValue('--sb'))||0;
   const tight=H<760,up=tight?-34:0;$('nxET').style.top=up+(stp>30?stp-24:0)+'px';
@@ -249,23 +254,23 @@ function drawE(){
   gauge();$('nxEd').style.display=st.done||st.inc?'none':'';
   if(st.done){B.innerHTML=`<div role="status" style="text-align:center;padding-top:${hh<520?30:64}px"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="30" stroke="${V}" stroke-width="3"/><path d="M19 33l9 9 17-19" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg><div style="margin-top:14px;font-size:24px;font-weight:700">記録したよ</div><div style="margin:8px 28px 0;font-size:16px;line-height:1.7;color:#dcdae6">${E(st.done.t)}</div></div><button data-a="home" class="go" style="position:absolute;left:95px;bottom:66px;width:200px;height:54px;border-radius:27px;background:${V};color:#17082e;font-size:18px;font-weight:700">ホームへ</button><button data-a="again" style="position:absolute;left:95px;bottom:8px;width:200px;height:48px;color:#dcc8ff;font-size:16px">つづけて入力</button>`;return;}
   const ALL=(typeof CATS!=='undefined'?CATS:TOP),M=ms();if(!M.includes(st.pay[st.who]))st.pay[st.who]=M[0];
-  const chip=(a,v,l,on,x)=>`<button class="chip${on?' on':''}" data-a="${a}" data-v="${E(v)}" aria-pressed="${!!on}"${x?` style="${x}"`:''}>${E(l)}</button>`;
+  const chip=(a,v,l,on,x)=>`<button class="chip${on?' on':''}" data-a="${a}" data-v="${E(v)}" aria-pressed="${!!on}"${x?` style="${x}"`:''}>${a==='cat'?icC(v):''}<span>${E(l)}</span></button>`;
   const inTop=TOP.includes(st.cat);
   let h=`<div style="position:absolute;left:20px;right:16px;top:0;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:4px"><button class="md${st.inc?'':' on'}" data-a="mode" data-v="">出費</button><button class="md${st.inc?' on':''}" data-a="mode" data-v="1">臨時収入</button></div><label style="position:relative;height:44px;display:flex;align-items:center;font-size:15px;padding:0 4px">${dl(st.date)}<input type="date" id="nxEdt" class="nxdate" value="${st.date}" max="2099-12-31" aria-label="日付" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0"></label></div>`;
-  if(st.more){h+=`<div style="position:absolute;left:20px;right:20px;top:50px;bottom:0;overflow:auto"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${ALL.map(c=>chip('cat',c,c,c===st.cat,'font-size:13px')).join('')}</div></div>`;B.innerHTML=h;return;}
+  if(st.more){h+=`<div style="position:absolute;left:20px;right:20px;top:50px;bottom:0;overflow:auto"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${ALL.map(c=>chip('cat',c,c,c===st.cat,'font-size:12px')).join('')}</div></div>`;B.innerHTML=h;return;}
   let y=50;
   if(st.inc)h+=`<div style="position:absolute;left:24px;right:24px;top:${y+14}px;font-size:15px;line-height:1.7;color:#dcdae6">お小遣いや返金など、給料のほかに入ったお金。入れると針が右へ戻るよ。</div>`;
-  else h+=`<div role="group" aria-label="カテゴリ" style="position:absolute;left:20px;right:20px;top:${y}px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${TOP.map(c=>chip('cat',c,SH[c]||c,c===st.cat)).join('')}${chip('more','',inTop?'ほか…':st.cat,!inTop,inTop?'':'font-size:12px')}</div>`;
+  else h+=`<div role="group" aria-label="カテゴリ" style="position:absolute;left:20px;right:20px;top:${y}px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${TOP.map(c=>chip('cat',c,SH[c]||c,c===st.cat,c.length>3&&!SH[c]?'font-size:12.5px;gap:3px;letter-spacing:-.02em':'')).join('')}${chip('more','',inTop?'ほか…':st.cat,!inTop,inTop?'':'font-size:12px')}</div>`;
   y+=106;
   const W=st.who?'KOKOA':'MARU';
-  h+=`<div style="position:absolute;left:20px;right:0;top:${y}px;display:flex;gap:6px"><button data-a="who" aria-label="払った人 ${W}。押すと切りかわる" style="flex:none;width:98px;height:44px;border-radius:22px;background:#32264e;color:${st.who?'#ff8fc2':'#c6a8ff'};font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px">${W}${ic('<path d="M4 9h15l-4-4M20 15H5l4 4"/>',15)}</button><div class="pay">${M.map(p=>chip('pay',p,p,p===st.pay[st.who])).join('')}<span style="flex:none;width:14px"></span></div></div>`;
+  h+=`<div class="bar" style="position:absolute;left:20px;right:20px;top:${y}px;display:flex;overflow:hidden"><button data-a="who" aria-label="払った人 ${W}。押すと切りかわる" style="flex:none;width:100px;height:44px;margin-right:6px;border-right:1px solid rgba(185,140,255,.28);color:${st.who?'#ff8fc2':'#c6a8ff'};text-shadow:0 0 10px ${st.who?'rgba(255,143,194,.7)':'rgba(198,168,255,.7)'};font-size:15px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;gap:6px">${W}${ic('<path d="M4 9h15l-4-4M20 15H5l4 4"/>',15)}</button><div class="pay">${M.map(p=>chip('pay',p,p,p===st.pay[st.who])).join('')}<span style="flex:none;width:4px"></span></div></div>`;
   y+=50;
-  if(!st.inc&&st.cat==='ガソリン'){const cn=(S.carNames||{});h+=`<div style="position:absolute;left:20px;right:20px;top:${y}px;display:flex;gap:6px">${[['me',cn.me||'GR86'],['ko',cn.ko||'パッソ']].map(([k,n])=>chip('car',k,n,st.car===k,'flex:1')).join('')}</div>`;}
+  if(!st.inc&&st.cat==='ガソリン'){const cn=(S.carNames||{});h+=`<div style="position:absolute;left:20px;right:20px;top:${y+5}px;display:flex;gap:6px">${[['me',cn.me||'GR86'],['ko',cn.ko||'パッソ']].map(([k,n])=>chip('car',k,n,st.car===k,'flex:1')).join('')}</div>`;}
   else h+=`<input class="memo" id="nxEm" aria-label="メモ" enterkeyhint="done" autocomplete="off" placeholder="${st.inc?'名前（お小遣い、返金など）':'メモ（なくてOK）'}" value="${E(st.memo)}" style="position:absolute;left:24px;width:342px;top:${y}px">`;
   y+=50;const kh=hh-y,on=+st.s>0&&!st.busy;
   h+=`<div style="position:absolute;left:24px;right:24px;top:${y-3}px;text-align:center;font-size:13px;color:#ffd66b;z-index:2;pointer-events:none">${E(st.msg)}</div><div style="position:absolute;left:12px;width:270px;top:${y+6}px;height:${kh-6}px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))">${['1','2','3','4','5','6','7','8','9','00','0','000'].map(k=>`<button class="key" data-a="k" data-v="${k}">${k}</button>`).join('')}</div>
 <button data-a="del" aria-label="1文字消す" style="position:absolute;right:16px;top:${y+8}px;width:84px;height:${(kh/4-6).toFixed(0)}px;display:flex;align-items:center;justify-content:center">${ic('<path d="M9 5h11v14H9l-6-7zM12 9.500l5 5M17 9.500l-5 5"/>',30)}</button>
-<button data-a="go" class="go" style="position:absolute;right:16px;bottom:8px;width:84px;height:${(kh*.75-12).toFixed(0)}px;border-radius:42px;background:${on?V:'#2f2842'};color:${on?'#17082e':'#a79cc0'};font-size:19px;font-weight:700;line-height:1.3">${st.busy?'記録中':'記録<br>する'}</button>`;
+<button data-a="go" class="st${on?' rd':''}" aria-label="記録する" style="right:18px;width:88px;height:88px;top:${(y+6+kh/4+(kh*.75-88)/2-4).toFixed(0)}px;color:${on?'#fff':'#8d87a3'}"><svg viewBox="0 0 88 88" fill="none" aria-hidden="true"><circle cx="44" cy="44" r="42" stroke="${on?V:'#4a4560'}" stroke-width="2"/><circle cx="44" cy="44" r="36.500" stroke="${on?'#e6d6ff':'#4a4560'}" stroke-width="3" stroke-dasharray="1.200 3.387"/><circle cx="44" cy="44" r="31" fill="${on?'#6d3fc4':'#191428'}" stroke="${on?'#d9c2ff':'#3a3450'}"/></svg><b>${st.busy?'<span style="font-size:13px;letter-spacing:0">記録中</span>':'記録'}</b></button>`;
   B.innerHTML=h;const p=B.querySelector('.pay .on');if(p)p.parentNode.scrollLeft=Math.max(0,p.offsetLeft-p.parentNode.offsetLeft-20);
 }
 const wait=n=>new Promise(r=>setTimeout(r,n));
@@ -554,7 +559,7 @@ const css3=document.createElement('style');css3.textContent=`
 #nxPs .pc{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-left:-10px}
 #nxPs .pc i{width:26px;height:26px;border-radius:50%;border:2px solid #8d84a8;box-sizing:border-box;display:flex;align-items:center;justify-content:center}#nxPs .pc.on i{background:#b98cff;border-color:#b98cff;color:#17082e}
 #nxPs .off .pg,#nxPs .off .ph input{opacity:.5}#nxPs .pw{margin:8px 0 0;font-size:13px;color:#ffd66b}`;document.head.appendChild(css3);
-const psM=o=>{const A=((o?S.methods.ko:S.methods.me)||[]).map(m=>m.name);return A.length?A:['現金'];};
+const psM=o=>{const A=((o?S.methods.ko:S.methods.me)||[]).map(m=>m.name);if(!A.length)A.push('現金');if(!A.includes('振込'))A.push('振込');return A;}; // 「振込」は登録がなくても選べる
 const psDef=o=>{const A=psM(o);return A.includes(st.pay[o])?st.pay[o]:A[0];};
 const nk=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s/g,'');
 const okD=(y,m,d)=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d?ymd(x):'';};

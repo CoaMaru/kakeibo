@@ -6143,11 +6143,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.38.0';
+const VER='1.39.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.39.0',d:'2026-12-25',t:['出費の入力画面を新しいデザインに：光るメーター、カテゴリのアイコン、丸いスタートボタンの「記録」','支払方法に「振込」を追加（登録しなくても選べる）']},
   {v:'1.38.0',d:'2026-12-25',t:['まとめて記録：Claudeが整理した文などを貼り付けると、出費をまとめて記録できる（出費入力の左上「まとめて」か、設定から）','記録する前に、金額・カテゴリ・支払方法を確認して直せる。同じ記録がもうあるときは、自動で外してくれる']},
   {v:'1.37.0',d:'2026-12-23',t:['メールの報告：マルのメールから、支払い・予約・配達を自動で見つけてお知らせ（設定からも見られる）','メールは読むだけで、本文はアプリに入れない。見られるのは2人だけ']},
   {v:'1.36.1',d:'2026-12-23',t:['ホームを走る水色の車をGR86の形に（ダックテール・前輪うしろのダクト・黒の10本スポーク・2本出しマフラー）','新しい場面：のんびり走っていて抜かれたら、パッシングして本気で抜き返す。黒い車が抜き返す場面と、何度も抜き合うバトルも','ほかにも新しい場面：止まって黒を待つ、行きすぎてバックで戻る、のろのろの黒を抜く、横並びで写真判定、スタートラインからロケットスタート、渋滞ごっこ、1台だけのんびり、ごきげんでぴょこぴょこ','ホームの利用可能額と出費入力の金額の「¥」を、数字とほぼ同じ大きさに']},
@@ -7444,7 +7445,7 @@ const sh=document.createElement('div');sh.id='exSheet';
 sh.innerHTML='<div class="bx"><h3><span>REC ・ 出費を入力</span><button type="button" id="exX">×</button></h3><div class="amt2"><label for="exAmt" style="display:none">金額</label><span>¥</span><input type="number" id="exAmt" inputmode="numeric" placeholder="0"></div><div class="lb">カテゴリ</div><div class="ch" id="exCat"></div><div class="lb">支払方法</div><div class="ch" id="exPay"></div><div class="lb">内容（なくてOK）</div><input class="t" id="exItem" placeholder="例：スーパーで食材"><div class="lb">日付</div><input class="t" type="date" id="exDate"><button class="go" id="exGo" type="button">記録する</button><div class="ms" id="exMsg"></div></div>';
 document.body.appendChild(sh);try{icons();}catch(_){}
 let cat='食費',pay='';
-const opts=()=>{const L=[];[['マル',S.methods.me],['心愛',S.methods.ko]].forEach(([o,A])=>(A||[]).forEach(m=>L.push([o,m.name])));return L.length?L:[['マル','現金'],['心愛','現金']];};
+const opts=()=>{const L=[];[['マル',S.methods.me],['心愛',S.methods.ko]].forEach(([o,A])=>{const B=(A||[]).map(m=>m.name);if(!B.length)B.push('現金');if(!B.includes('振込'))B.push('振込');B.forEach(n=>L.push([o,n]));});return L;};
 function draw(){
   $('exCat').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" class="${c===cat?'on':''}">${c}</button>`).join('');
   const L=opts();if(!L.some(([o,n])=>o+'|'+n===pay))pay=L[0][0]+'|'+L[0][1];
