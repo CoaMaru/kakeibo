@@ -503,7 +503,6 @@ RV.draw=()=>{const k=rvK||P,s=spend(k),pv=spend(prevK(k)),c=calc(k),top=Object.e
       say.push(diff>0?`前の期間より ¥${N(diff)} 多く使ったよ。${up&&up[1]>0?`いちばん増えたのは「${up[0]}」（+¥${N(up[1])}）。`:''}`:diff<0?`前の期間より ¥${N(-diff)} 少なくすんだよ。えらい！`:'前の期間とほぼ同じ使い方だよ。');}
     if(top[0]&&s.t>0&&top[0][1]/s.t>=.4)say.push(`「${top[0][0]}」が全体の${Math.round(top[0][1]/s.t*100)}%をしめているよ。`);
     say.push((+c.left||0)<0?`今のままだと ¥${N(-c.left)} 足りなくなりそう。次の給料までは少しおさえよう。`:`のこり ¥${N(c.left)}。${k===NOWK?'このまま給料日まで乗りきれそう！':''}`);}
-  if(st.net&&!done)say.push(`2人の精算がまだだよ（${st.net>0?'KOKOA → MARU':'MARU → KOKOA'} ¥${N(Math.abs(st.net))}）。`);
   RV.bd.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;gap:4px"><button class="zar" data-v="p" aria-label="前の期間">${ic('<path d="M14 6l-6 6 6 6"/>',20)}</button><b style="font-size:14px;min-width:120px;text-align:center">${labelOf(k)}</b><button class="zar" data-v="n" aria-label="次の期間">${ic('<path d="M10 6l6 6-6 6"/>',20)}</button></div>
   <div class="zcd" style="margin-top:8px"><div class="zsm">使った額（記録した出費）</div><div class="zbig">¥${N(s.t)}</div><div class="zsm">${pv.n?(diff>0?`<span class="zneg">前の期間より +¥${N(diff)}</span>`:diff<0?`<span class="zpos">前の期間より −¥${N(-diff)}</span>`:'前の期間と同じ'):'前の期間の記録はないよ'}　・1日あたり ¥${N(s.t/days)}</div></div>
   <div class="zcd" style="border-color:#6b55a8">${say.map(x=>`<p style="margin:4px 0;font-size:14px">${E(x)}</p>`).join('')}</div>
@@ -701,7 +700,7 @@ PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';});
 
 /* ===== 入り口：設定のいちばん上と、ホームの「今月の貯金」 ===== */
 (function(){const bx=document.querySelector('#stSheet .bx');if(!bx)return;const first=bx.querySelector('.acc');
-  [['stAccPs','まとめて記録',()=>'貼り付けて入力',PS],['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccSt','2人の精算',()=>{const s=settle(P),d=(S.settled||{})[P],r=d?s.net-d.net:s.net;return r?'¥'+N(Math.abs(r)):'OK';},ST],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
+  [['stAccPs','まとめて記録',()=>'貼り付けて入力',PS],['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
     const a=document.createElement('div');a.className='acc';a.id=id;a.innerHTML=`<button type="button" class="ah"><span>${t}</span><span class="sm"></span><span class="ch">${typeof LI==='function'?LI('chevron-right'):'›'}</span></button>`;
     const up=()=>{try{a.querySelector('.sm').textContent=sm();}catch(_){}};up();a._up=up;
     a.querySelector('.ah').onclick=()=>{$('stSheet').classList.remove('on');pn.open();};first?bx.insertBefore(a,first):bx.appendChild(a);});
