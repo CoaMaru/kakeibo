@@ -181,6 +181,8 @@ function anim(){cancelAnimationFrame(raf);const a=cur<0?0:cur,t0=performance.now
   const f=n=>{const p=Math.min(1,(n-t0)/700),e=1-Math.pow(1-p,3);cur=a+(tgt-a)*e;$('nxD').innerHTML=dial(cur,lowF);if(p<1)raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);}
 const man1=n=>{n=Math.round(+n||0);return n>=10000?'¥'+(Math.round(n/1000)/10).toString().replace(/\.0$/,'')+'万':'¥'+N(n);};
 function perD(l){if(P!==NOWK)return tx('jvPer');const [y,m]=P.split('-').map(Number),e=new Date(y,m,25),t=new Date();t.setHours(0,0,0,0);return '¥'+N(l>0?l/Math.max(1,Math.round((e-t)/864e5)):0);}
+// 今月の貯金＝その期間に「貯金」で記録した分だけ（毎月の予定額は出さない）
+function savedIn(k){const v=(S.saveLog||[]).filter(l=>l&&l.date&&keyOf(l.date)===k).reduce((a,l)=>a+(+l.amount||0),0),n=Math.abs(v);return (v<0?'−':'')+(n>=1e6?man1(n):'¥'+N(n));}
 function data(){
   let c;try{c=calc(P);}catch(_){return;}
   try{ // 回転数＝最近7日の出費の1日平均 ÷ いまの「1日あたり」の予算。予算どおりで4,000rpm
@@ -194,10 +196,10 @@ function data(){
   const g=[...document.querySelectorAll('#jvGs .jv-g')],gv=e=>e?((e.querySelector('b')||{}).textContent||'').replace(/\s*残$/,''):'—',gp=e=>{const q=e&&e.querySelector('.fg');return q?(parseFloat(q.dataset.p)/100||0):0;};
   const d=document.querySelector('#jvDue .jv-r');let d1='次の支払い',d2='予定なし ✓',d3='';
   if(d){const x=d.querySelector('.d'),m=x&&x.childNodes[0]?x.childNodes[0].textContent.trim():'',y=((x&&x.querySelector('b'))||{}).textContent||'';d1='次の支払い　'+m+(y?'　'+y:'');d2=((d.querySelector('.n')||{}).textContent||'').trim();d3=((d.querySelector('.a')||{}).textContent||'').trim();}
-  const gb=+c.gb||0,gl=gb-(+c.gasUsed||0),o=[left,inc,f,P===NOWK?tx('jvDays'):'—',P===NOWK?perD(left):'—',tx('jvSave'),gv(g[0]),gp(g[0]),gv(g[3]),gp(g[3]),d1,d2,d3,gb,gl,P,NOWK,RPM.toFixed(2),UTX,UF.toFixed(3)];
+  const gb=+c.gb||0,gl=gb-(+c.gasUsed||0),o=[left,inc,f,P===NOWK?tx('jvDays'):'—',P===NOWK?perD(left):'—',savedIn(P),gv(g[0]),gp(g[0]),gv(g[3]),gp(g[3]),d1,d2,d3,gb,gl,P,NOWK,RPM.toFixed(2),UTX,UF.toFixed(3)];
   const k=o.join('|');if(k===key)return;key=k;
   const big=$('nxBig'),s=N(left);big.innerHTML=(left<0?'−':'')+'<span style="font-size:calc(1em - 2px);margin-right:1px">¥</span>'+s;big.classList.toggle('neg',left<0);big.style.fontSize=(s.length>8?20:s.length>6?26:28)+'px';$('nxBigB').style.top=(116-big.offsetHeight/2)+'px';
-  $('nxDays').textContent=o[3]||'—';$('nxPer').textContent=o[4]||'—';$('nxSave').textContent=o[5]||'—';$('nxIncV').textContent=man1(inc);
+  $('nxDays').textContent=o[3]||'—';$('nxPer').textContent=o[4]||'—';$('nxSave').textContent=o[5];$('nxIncV').textContent=man1(inc);
   ['nxPer'].forEach(i=>{$(i).style.fontSize=$(i).textContent.length>8?'16px':'19px';});
   $('nxK').textContent=P<NOWK?'前期':P>NOWK?'後期':'今期';$('nxL').textContent=labelOf(P).replace(/ /g,'').replace('〜','〜');
   $('nxDue1').textContent=d1;$('nxDue2').textContent=d2;$('nxDue3').textContent=d3;
@@ -467,7 +469,7 @@ SV.draw=()=>{const now=+S.savedNow||0,G=(S.goals||[]).filter(g=>g&&g.name),log=(
   <div class="zseg" style="margin-top:12px" role="group" aria-label="だれが">${['自分','心愛','2人'].map(w=>`<button data-s="w" data-v="${w}" class="${svW===w?'on':''}" aria-pressed="${svW===w}">${WHO[w]}</button>`).join('')}</div>
   <div style="display:flex;gap:8px"><button class="zbtn" data-s="in">入れた</button><button class="zbtn zs" data-s="out">引き出した</button></div></div>
   <h3>記録</h3><div class="zcd">${log.length?log.map(l=>`<div class="zr"><div class="zt"><b class="${l.amount<0?'zneg':'zpos'}">${l.amount<0?'引き出し':'入金'}</b><span class="zsm">${md2(l.date)}　${WHO[l.who]||''}${l.memo?'　'+E(l.memo):''}</span></div><span class="zy ${l.amount<0?'zneg':''}">${l.amount<0?'−':'+'}¥${N(l.amount)}</span><button class="zpl" data-s="ask" data-i="${l.id}" aria-label="この記録を削除">${TR}</button></div>${svAsk==l.id?`<div class="zq">この記録を消す？ 貯金の合計からも戻すよ。<div><button data-s="no">やめる</button><button class="zd" data-s="del" data-i="${l.id}">削除する</button></div></div>`:''}`).join(''):'<p class="zsm" style="margin:6px 0">まだ記録がないよ</p>'}</div>
-  <p class="znt">貯金の記録は、利用可能額には影響しないよ（毎月の貯金はもう予定に入っているから）。</p>`;};
+  <p class="znt">ここで記録すると、ホームの「今月の貯金」に反映されるよ。利用可能額は変わらないよ。</p>`;};
 SV.bd.addEventListener('input',e=>{if(e.target.id==='svA'){const v=e.target.value.replace(/[^\d]/g,'');e.target.value=v?(+v).toLocaleString('ja-JP'):'';}});
 let svBusy=false;
 SV.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b||svBusy)return;const a=b.dataset.s;
