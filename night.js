@@ -541,9 +541,126 @@ ML.open0=ML.open;ML.open=()=>{mlMark=mlSeen();ML.open0();if(mlL)lsS('nxMlS',Math
 ML.bd.addEventListener('click',async e=>{if(!e.target.closest('[data-m="re"]'))return;ML.ms.textContent='読みこみ中…';await mlLoad(true);ML.ms.textContent=mlSt?'':'最新だよ';});
 if(MAIL_URL){setTimeout(()=>mlLoad(false),3000);setInterval(()=>{if(!document.hidden)mlLoad(false);},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mlLoad(false);});}
 
+/* ===== 7. まとめて記録（文を貼り付けて、確認してから出費に入れる） ===== */
+const PS=panel('nxPs','まとめて記録');let psT='',psR=[],psBad=[],psBusy=false,psDone='';
+const css3=document.createElement('style');css3.textContent=`
+#nxPs textarea{display:block;width:100%;box-sizing:border-box;min-height:132px;padding:12px 14px;border-radius:18px;border:1px solid #6a6284;background:rgba(255,255,255,.045);color:#fff;font:400 16px/1.6 "Murecho","Noto Sans JP",sans-serif;resize:vertical;-webkit-appearance:none;appearance:none}
+#nxPs textarea::placeholder{color:#a79cc0}
+#nxPs textarea:focus-visible,#nxPs select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#nxPs .ph{display:flex;align-items:center;gap:8px}#nxPs .ph input{height:44px;font-size:16px;border:0!important;border-bottom:1px solid #6a6284!important;border-radius:0!important;box-shadow:none!important;background:none!important;padding:0 2px!important;-webkit-appearance:none;appearance:none}
+#nxPs .pn{flex:1;min-width:0}#nxPs .pa{width:92px;text-align:right;font-family:"Saira",sans-serif!important;font-weight:600}
+#nxPs .pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#nxPs .pg select,#nxPs .pg input{width:100%;box-sizing:border-box;height:44px;padding:0 12px;border-radius:22px;background:#262138;color:#fff;font-size:16px;color-scheme:dark;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+#nxPs .pc{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-left:-10px}
+#nxPs .pc i{width:26px;height:26px;border-radius:50%;border:2px solid #8d84a8;box-sizing:border-box;display:flex;align-items:center;justify-content:center}#nxPs .pc.on i{background:#b98cff;border-color:#b98cff;color:#17082e}
+#nxPs .off .pg,#nxPs .off .ph input{opacity:.5}#nxPs .pw{margin:8px 0 0;font-size:13px;color:#ffd66b}`;document.head.appendChild(css3);
+const psM=o=>{const A=((o?S.methods.ko:S.methods.me)||[]).map(m=>m.name);return A.length?A:['現金'];};
+const psDef=o=>{const A=psM(o);return A.includes(st.pay[o])?st.pay[o]:A[0];};
+const nk=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s/g,'');
+const okD=(y,m,d)=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d?ymd(x):'';};
+const PCAT={'デート':'デート・旅行','旅行':'デート・旅行','趣味':'趣味・買い物','買い物':'趣味・買い物','医療':'医療・病院','病院':'医療・病院','スマホ':'スマホ・通信','通信':'スマホ・通信','ガス代':'光熱費','電気代':'光熱費','水道代':'光熱費','食材':'食費','ペット用品':'ペット'};
+// 日付の言葉なら YYYY-MM-DD、日付でなければ null、ありえない日なら ''
+function psDate(w){
+  const t=new Date(todayStr+'T00:00'),b=n=>{const d=new Date(t);d.setDate(d.getDate()-n);return ymd(d);};
+  if(w==='今日')return b(0);if(w==='昨日')return b(1);if(w==='一昨日'||w==='おととい')return b(2);
+  w=w.replace(/[(（][日月火水木金土][)）]$/,'');
+  let m=w.match(/^(\d{4})[-\/.年](\d{1,2})[-\/.月](\d{1,2})日?$/);if(m)return okD(+m[1],+m[2],+m[3]);
+  m=w.match(/^(\d{1,2})(?:\/|月)(\d{1,2})日?$/);if(!m)return null;
+  const y=t.getFullYear(),d=okD(y,+m[1],+m[2]);
+  return d&&new Date(d+'T00:00')-t>31*864e5?okD(y-1,+m[1],+m[2]):d; // 年明けに「12/25」と書いたら去年
+}
+function psParse(text){
+  const rows=[],bad=[];let day=todayStr;
+  for(const raw of String(text).split(/\n/)){
+    let l=raw.normalize('NFKC').replace(/[|\t、]/g,' ').replace(/^\s*[-*・•]\s*/,'').replace(/\*\*/g,'').trim();
+    if(!l||/^[-=\s:]+$/.test(l)||/^(合計|小計|総計)/.test(l))continue;
+    const r={on:true,item:'',amount:0,date:'',cat:'',o:null,m:'',two:false,car:'',liters:0,odo:0};
+    const all=[...new Set([...psM(0),...psM(1)])];
+    // すきまの入った支払方法の名前（例「楽天 カード」）は先に取り出す
+    for(const n of all.filter(n=>/\s/.test(n))){const N0=n.normalize('NFKC'),i=l.toLowerCase().indexOf(N0.toLowerCase());if(i>=0){r.m=n;l=l.slice(0,i)+' '+l.slice(i+N0.length);break;}}
+    const rest=[],yen=[],num=[];
+    for(let w of l.split(/\s+/).filter(Boolean)){
+      const d=psDate(w);if(d!==null&&!r.date){r.date=d||'x';continue;}
+      if(/^(マル|まる|maru|自分)$/i.test(w)){r.o=0;continue;}if(/^(心愛|ここあ|kokoa)$/i.test(w)){r.o=1;continue;}if(/^(2人|二人|ふたり|both)$/i.test(w)){r.two=true;continue;}
+      const c=CATS.includes(w)?w:PCAT[w];if(c&&!r.cat){r.cat=c;if(c!==w&&!CATS.some(x=>x.split('・').includes(w)))rest.push(w);continue;}
+      const k=!r.m&&all.find(n=>nk(n)===nk(w));if(k){r.m=k;continue;}
+      let m;const cn=S.carNames||{};
+      if(nk(w)===nk(cn.me||'GR86')){r.car='me';continue;}if(nk(w)===nk(cn.ko||'パッソ')){r.car='ko';continue;}
+      if(m=w.match(/^(\d+(?:\.\d+)?)(?:l|リットル)$/i)){r.liters=+m[1];continue;}if(m=w.match(/^([\d,]+)km$/i)){r.odo=+m[1].replace(/,/g,'');continue;}
+      if(m=w.match(/^(.*?)(?:¥([\d,]+)円?|([\d,]*\d)円)$/)){yen.push(+(m[2]||m[3]).replace(/,/g,''));if(m[1])rest.push(m[1]);continue;}
+      if(/^\d[\d,]*$/.test(w)){num.push([+w.replace(/,/g,''),rest.length,w]);rest.push(null);continue;}
+      rest.push(w);
+    }
+    if(!yen.length&&num.length===1){yen.push(num[0][0]);num.length=0;}
+    num.forEach(([,i,w])=>{rest[i]=w;});
+    r.item=rest.filter(x=>x!==null&&x!==undefined).join(' ').slice(0,40);
+    if(r.date==='x'){bad.push([raw,'日付が正しくないよ']);continue;}
+    if(!yen.length&&!num.length&&r.date&&!r.item&&!r.cat){day=r.date;continue;} // 日付だけの行は、その下の行の日付になる
+    if(yen.length!==1||!(yen[0]>0)||yen[0]>99999999){bad.push([raw,yen.length>1||num.length>1?'金額が2つ以上あるよ。1行に1つずつ書いてね':'金額が見つからないよ']);continue;}
+    r.amount=yen[0];r.date=r.date||day;
+    if(!r.cat){const t=r.item,g=/ガソリン|給油/.test(t)?'ガソリン':/猫|キャットフード|ペット(?!ボトル)/.test(t)?'ペット':/カフェ|ランチ|ディナー|レストラン|外食|居酒屋|ラーメン/.test(t)?'外食':/スーパー|コンビニ|食材|弁当/.test(t)?'食費':/洗剤|ドラッグ|ティッシュ|シャンプー/.test(t)?'日用品':guessCat(t);r.cat=CATS.includes(g)?g:'その他';r.gs=1;}
+    if(r.o===null){const me0=me();r.o=r.m&&!psM(me0).includes(r.m)?1-me0:me0;}
+    if(r.m&&!psM(r.o).includes(r.m)){r.w=(r.o?'KOKOA':'MARU')+'に「'+r.m+'」がないから、支払方法を確認してね';r.m='';}
+    if(!r.m)r.m=psDef(r.o);
+    if(r.cat==='ガソリン'&&!r.car)r.car=r.o?'ko':'me';
+    rows.push(r);
+  }
+  // 同じ記録を弾く：①もう記録ずみ（同じ日・同じ金額） ②貼り付けた中で重なっている行 ③近い日に同じ金額（口座は日付がずれるので、知らせるだけ）
+  const used=new Set(),seen=new Set(),day0=d=>new Date(d+'T00:00').getTime(),A=(EXP||[]).filter(e=>e&&e.date),nm=e=>(e.item||e.category)+' '+md2(e.date);
+  const hit=(r,f)=>{const e=A.find(e=>!used.has(e.id)&&+e.amount===r.amount&&f(e));if(e)used.add(e.id);return e;};
+  rows.forEach(r=>{const e=hit(r,e=>e.date===r.date);if(e){r.on=false;r.dup=`もう記録があるから外したよ（${nm(e)}）。別のものなら丸を押してね`;}});
+  rows.forEach(r=>{const k=[r.date,r.amount,nk(r.item),r.cat,r.o,r.m].join('|');if(seen.has(k)&&!r.dup){r.on=false;r.dup='上と同じ行だから外したよ。2回買ったなら丸を押してね';}seen.add(k);});
+  rows.forEach(r=>{if(r.dup)return;const e=hit(r,e=>Math.abs(day0(e.date)-day0(r.date))<=3*864e5+36e5);if(e)r.dup=`近い日に同じ金額の記録があるよ（${nm(e)}）。同じものなら丸を押して外してね`;});
+  return {rows,bad};
+}
+const psLock=r=>typeof isLocked==='function'&&isLocked(keyOf(r.date));
+const psOK=r=>r.on&&r.amount>0&&r.date&&!psLock(r);
+function psSum(){const L=psR.filter(psOK),t=L.reduce((a,r)=>a+r.amount,0),b=PS.bd.querySelector('[data-p=go]'),n=PS.bd.querySelector('.pl');if(!b)return;
+  b.disabled=psBusy||!L.length;b.textContent=psBusy?'記録中…':L.length?`${L.length}件　¥${N(t)} を記録する`:'記録するものを選んでね';
+  let left=0;try{left=(+calc(NOWK).left||0)-L.filter(r=>keyOf(r.date)===NOWK).reduce((a,r)=>a+r.amount,0);}catch(_){}
+  n.textContent=L.length?'記録すると、今期はあと '+(left<0?'−':'')+'¥'+N(left):'';}
+PS.draw=()=>{
+  if(!psR.length&&!psBad.length){PS.bd.innerHTML=`${psDone?`<div class="zcd" role="status"><b>${E(psDone)}</b></div>`:''}
+  <h3>1行に1つずつ、貼り付けてね</h3><textarea id="nxPsT" aria-label="記録する文" autocomplete="off" placeholder="12/25 食費 1,280円 スーパー&#10;昨日 外食 2,400円 心愛 ランチ">${E(psT)}</textarea>
+  <button class="zbtn zs" data-p="clip">コピーした文を貼り付ける</button><button class="zbtn" data-p="read">読み取る</button>
+  <p class="znt">金額だけあれば読めるよ。日付がなければ今日、名前がなければ自分の記録になるよ。次の画面で確認してから記録するから、まだ入らないよ。</p>`;return;}
+  const op=(A,v)=>A.map(([k,t])=>`<option value="${E(k)}"${k===v?' selected':''}>${E(t)}</option>`).join('');
+  PS.bd.innerHTML=(psR.length?`<h3>確認してね（押すと直せるよ）</h3>${(n=>n?`<div class="zcd"><b>同じ記録を${n}件、外しておいたよ</b></div>`:'')(psR.filter(r=>r.dup&&!r.on).length)}`:'')+psR.map((r,i)=>{const lk=psLock(r);return `<div class="zcd${psOK(r)?'':' off'}" data-i="${i}"><div class="ph"><button class="pc${r.on&&!lk?' on':''}" data-p="on" aria-pressed="${r.on&&!lk}" aria-label="${E(r.item||r.cat)}を記録する"><i>${r.on&&!lk?ic('<path d="M5 12.500l4.500 4.500L19 7.500"/>',18):''}</i></button><input class="pn" data-f="item" aria-label="内容" placeholder="内容" autocomplete="off" value="${E(r.item)}"><label for="nxPa${i}" style="display:none">金額</label><span>¥</span><input class="pa" id="nxPa${i}" data-f="amount" aria-label="金額" inputmode="numeric" autocomplete="off" value="${N(r.amount)}"></div>
+  <div class="pg"><input type="date" data-fx="1" data-f="date" aria-label="日付" value="${r.date}"><select data-fx="1" data-f="cat" aria-label="カテゴリ">${op(CATS.map(c=>[c,c]),r.cat)}</select><select data-fx="1" data-f="pay" aria-label="支払方法">${op([0,1].flatMap(o=>psM(o).map(m=>[o+'|'+m,(o?'KOKOA ':'MARU ')+m])),r.o+'|'+r.m)}</select><select data-fx="1" data-f="two" aria-label="だれの出費">${op([['',(r.o?'KOKOA':'MARU')+'の分'],['1','2人の分']],r.two?'1':'')}</select>${r.cat==='ガソリン'?`<select data-fx="1" data-f="car" aria-label="車">${op([['me',(S.carNames||{}).me||'GR86'],['ko',(S.carNames||{}).ko||'パッソ']],r.car||'me')}</select>`:''}</div>
+  ${[lk?'前の期間で確定済みだよ。ホームで前期にして鍵を開けると記録できるよ':'',r.dup,r.w,r.gs&&r.cat==='その他'?'カテゴリがわからなかったよ。選んでね':''].filter(Boolean).map(t=>`<p class="pw">${E(t)}</p>`).join('')}</div>`;}).join('')
+  +(psBad.length?`<h3>読めなかった行</h3><div class="zcd">${psBad.map(([t,w])=>`<div class="zr"><div class="zt"><b>${E(t.trim())}</b><span class="zsm">${E(w)}</span></div></div>`).join('')}</div>`:'')
+  +(psR.length?`<p class="pl zsm" aria-live="polite" style="text-align:center;margin-top:14px"></p><button class="zbtn" data-p="go"></button>`:'')+`<button class="zbtn zs" data-p="back">文を直す</button>`;psSum();
+};
+const psRead=()=>{const o=psParse(psT);psR=o.rows;psBad=o.bad;psDone='';PS.ms.textContent=psR.length||psBad.length?'':'文を貼り付けてね';PS.draw();if(psR.length||psBad.length)PS.bd.scrollTop=0;};
+PS.bd.addEventListener('input',e=>{const t=e.target;if(t.id==='nxPsT'){psT=t.value;return;}const c=t.closest('[data-i]');if(!c)return;const r=psR[+c.dataset.i],f=t.dataset.f;
+  if(f==='item')r.item=t.value.slice(0,40);else if(f==='amount'){r.amount=Math.min(99999999,+t.value.normalize('NFKC').replace(/\D/g,'')||0);c.classList.toggle('off',!psOK(r));psSum();}});
+PS.bd.addEventListener('change',e=>{const t=e.target,c=t.closest('[data-i]');if(!c||psBusy)return;const r=psR[+c.dataset.i],f=t.dataset.f;
+  if(f==='amount'){t.value=N(r.amount);return;}if(f==='item')return;
+  if(f==='date'){if(t.value)r.date=t.value;}else if(f==='cat'){r.cat=t.value;r.gs=0;if(r.cat==='ガソリン'&&!r.car)r.car=r.o?'ko':'me';}
+  else if(f==='pay'){const i=t.value.indexOf('|');r.o=+t.value.slice(0,i);r.m=t.value.slice(i+1);r.w='';}else if(f==='two')r.two=!!t.value;else if(f==='car')r.car=t.value;
+  const y=PS.bd.scrollTop;PS.draw();PS.bd.scrollTop=y;});
+async function psGo(){
+  const L=psR.filter(psOK);if(psBusy||!L.length)return;psBusy=true;PS.ms.textContent='';PS.bd.inert=true;psSum();
+  const now=Date.now(),one=(r,i)=>{const rec={item:r.item.trim(),date:r.date,amount:Math.round(r.amount),category:r.cat,who:r.two?'2人':r.o?'心愛':'自分',kind:r.two||LIVING.includes(r.cat)?'2人の生活費':'個人',shop:'',memo:'',method:r.m,payer:r.o?'心愛':'マル',ts:r.date===todayStr?now+i:new Date(r.date+'T12:00').getTime()+i};
+    if(r.cat==='ガソリン'){rec.car=r.car||'me';if(r.liters>0)rec.liters=r.liters;if(r.odo>0)rec.odo=r.odo;}
+    if(!db)return Promise.reject(new Error('no db'));return db.collection('expenses').add(rec);};
+  const res=await Promise.all(L.map((r,i)=>Promise.race([Promise.resolve().then(()=>one(r,i)).then(()=>'ok',()=>'ng'),wait(8000).then(()=>'late')])));
+  const ok=L.filter((r,i)=>res[i]!=='ng'),ng=L.filter((r,i)=>res[i]==='ng'),late=res.includes('late'),t=ok.reduce((a,r)=>a+r.amount,0);
+  psBusy=false;PS.bd.inert=false;
+  if(ng.length){psR=psR.filter(r=>!ok.includes(r));PS.ms.textContent=(ok.length?ok.length+'件は記録したよ。':'')+'残りの'+ng.length+'件は記録できなかったよ。もう一度押してね';}
+  else{psDone=late?'電波が弱いみたい。つながったら入るから、アプリは閉じないで、同じものをもう一度記録しないでね':`${ok.length}件　¥${N(t)} を記録したよ`;psR=[];psBad=[];psT='';}
+  PS.draw();PS.bd.scrollTop=0;
+}
+PS.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b||psBusy)return;const a=b.dataset.p;
+  if(a==='on'){const r=psR[+b.closest('[data-i]').dataset.i];if(psLock(r))return;r.on=!r.on;const y=PS.bd.scrollTop;PS.draw();PS.bd.scrollTop=y;}
+  else if(a==='read')psRead();else if(a==='go')psGo();else if(a==='back'){psR=[];psBad=[];PS.ms.textContent='';PS.draw();}
+  else if(a==='clip'){let t='';try{t=await navigator.clipboard.readText();}catch(_){}if(t.trim()){psT=t;psRead();}else{PS.ms.textContent='上のわくを長押しして「ペースト」してね';const x=$('nxPsT');if(x)x.focus();}}});
+PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';});
+{const b=document.createElement('button');b.id='nxEp';b.textContent='まとめて';b.style.cssText='position:absolute;left:56px;top:var(--st,0px);height:48px;padding:0 8px;font-size:14px;color:#dcc8ff;z-index:2';b.onclick=()=>{if(st.busy)return;closeE();PS.open();};$('nxEd').before(b);}
+
 /* ===== 入り口：設定のいちばん上と、ホームの「今月の貯金」 ===== */
 (function(){const bx=document.querySelector('#stSheet .bx');if(!bx)return;const first=bx.querySelector('.acc');
-  [['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccSt','2人の精算',()=>{const s=settle(P),d=(S.settled||{})[P],r=d?s.net-d.net:s.net;return r?'¥'+N(Math.abs(r)):'OK';},ST],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
+  [['stAccPs','まとめて記録',()=>'貼り付けて入力',PS],['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccSt','2人の精算',()=>{const s=settle(P),d=(S.settled||{})[P],r=d?s.net-d.net:s.net;return r?'¥'+N(Math.abs(r)):'OK';},ST],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
     const a=document.createElement('div');a.className='acc';a.id=id;a.innerHTML=`<button type="button" class="ah"><span>${t}</span><span class="sm"></span><span class="ch">${typeof LI==='function'?LI('chevron-right'):'›'}</span></button>`;
     const up=()=>{try{a.querySelector('.sm').textContent=sm();}catch(_){}};up();a._up=up;
     a.querySelector('.ah').onclick=()=>{$('stSheet').classList.remove('on');pn.open();};first?bx.insertBefore(a,first):bx.appendChild(a);});
@@ -551,7 +668,7 @@ if(MAIL_URL){setTimeout(()=>mlLoad(false),3000);setInterval(()=>{if(!document.hi
   const st=$('stSheet');if(st)new MutationObserver(()=>{if(st.classList.contains('on'))bx.querySelectorAll('#stAccSv,#stAccSt,#stAccRv,#stAccNt,#stAccMl').forEach(a=>a._up&&a._up());}).observe(st,{attributes:true,attributeFilter:['class']});
   const sv=$('nxSave');if(sv){const c=sv.parentNode;c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('aria-label','貯金を開く');c.style.cursor='pointer';c.onclick=()=>SV.open();c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();SV.open();}};}
 })();
-window.nxOpenPanel=n=>({sv:SV,st:ST,rv:RV,nt:NT,ml:ML})[n].open();
+window.nxOpenPanel=n=>({ps:PS,sv:SV,st:ST,rv:RV,nt:NT,ml:ML})[n].open();
 // 開いているあいだに記録が変わったら描きなおす
 try{const R1=window.render;window.render=function(){const r=R1.apply(this,arguments);try{document.querySelectorAll('.nxP.on').forEach(el=>{const p={nxSv:SV,nxSt:ST,nxRv:RV,nxNt:NT}[el.id];const ae=document.activeElement;if(p&&!(ae&&ae.tagName==='INPUT'&&el.contains(ae)))p.draw();});}catch(_){}return r;};}catch(_){}
 })();
