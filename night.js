@@ -218,6 +218,8 @@ const SH={'デート・旅行':'デート','医療・病院':'病院','趣味・
    お店は LIVING（生活費）に数える。名前を変えたら S.shopMap（前の名前→今の名前）で前の記録も今の名前で出す。消したお店は S.shopGone に残し、前の記録は生活費のまま */
 const DROPC=['食費','日用品','趣味・買い物'],KEEPC=CATS.filter(c=>!DROPC.includes(c)),LIV0=LIVING.slice(),SCOL=['#b98cff','#6ad4ff','#ff8fc2','#8ce0b0','#ffc857','#ff9f7a','#8fa8ff','#d7a6ff'];
 if(!KEEPC.includes('保険')){KEEPC.splice(KEEPC.indexOf('車')+1,0,'保険');ICN['保険']='shield-check';COLORS['保険']='#7fb2ff';FIXEDC.push('保険');}
+if(!KEEPC.includes('税金')){KEEPC.splice(KEEPC.indexOf('保険')+1,0,'税金');ICN['税金']='receipt';COLORS['税金']='#ffb86b';FIXEDC.push('税金');}
+const debitOf=L=>L.find(n=>/デビット|debit/i.test(String(n).normalize('NFKC')))||''; // サブスクはふだんデビットで払う（マルの決まり）
 const shops=()=>(Array.isArray(S.shops)?S.shops:(S.shops=[])).filter(x=>x&&x.n),shKey=v=>String(v).normalize('NFKC').toLowerCase().replace(/\s/g,'');
 let catSig='',mapped=[];
 function syncCats(){const N=shops().map(x=>x.n),G=(S.shopGone||[]).filter(n=>!N.includes(n)),M=S.shopMap||{},sig=JSON.stringify([N,G,M]);if(sig===catSig)return;catSig=sig;
@@ -238,7 +240,8 @@ ent.innerHTML=`<div class="nxCity"></div><div style="position:absolute;inset:0;b
 <button id="nxEd" style="position:absolute;right:12px;top:var(--st,0px);height:48px;padding:0 8px;font-size:14px;color:#dcc8ff;z-index:2">くわしく</button>
 <div id="nxEB" style="position:absolute;left:0;width:390px"></div></div>`;
 document.body.appendChild(ent);fit();
-const openE=window.nxOpen=()=>{syncCats();st=Object.assign(st,{s:'',inc:false,date:todayStr,cat:TOPS()[0],who:me(),more:false,done:null,busy:false,msg:'',memo:'',car:'me'});ent.classList.add('on');drawE();};
+function subPay(){if(st.pb){st.pay[st.pb[0]]=st.pb[1];st.pb=null;}if(st.inc||st.cat!=='サブスク')return;const d=debitOf(ms());if(d&&st.pay[st.who]!==d){st.pb=[st.who,st.pay[st.who]];st.pay[st.who]=d;}}
+const openE=window.nxOpen=()=>{syncCats();if(st.pb){st.pay[st.pb[0]]=st.pb[1];}st=Object.assign(st,{pb:null,s:'',inc:false,date:todayStr,cat:TOPS()[0],who:me(),more:false,done:null,busy:false,msg:'',memo:'',car:'me'});ent.classList.add('on');drawE();};
 const closeE=()=>ent.classList.remove('on');
 $('nxEx').onclick=closeE;
 const dl=d=>{const x=new Date(d+'T00:00'),y=new Date(todayStr+'T00:00'),k=Math.round((y-x)/864e5);return (k===0?'今日 ':k===1?'昨日 ':'')+(x.getMonth()+1)+'/'+x.getDate()+'（'+'日月火水木金土'[x.getDay()]+'）';};
@@ -309,7 +312,7 @@ async function go(){
     let m='';for(let i=0;i<100;i++){await wait(100);m=tx('exMsg');if(m)break;if(!$('exAmt').value)break;}
     const ok=/記録しました|入金|追加しました/.test(m)||(!$('exAmt').value&&!/できません|確定済み|入れてね/.test(m));
     if(!ok)throw new Error(m||'電波を確認して、もう一度押してね');
-    try{localStorage.setItem('nxPay',JSON.stringify(st.pay));}catch(_){}
+    try{const q=[...st.pay];if(st.pb)q[st.pb[0]]=st.pb[1];localStorage.setItem('nxPay',JSON.stringify(q));}catch(_){}
     st.done={t:t+(nowP?'':'　'+dl(st.date)),left:g0.left,rest:nowP?g0.rest:g0.left};
   }catch(e){st.msg=e.message||'記録できなかったよ';}
   {lastRec=Date.now();const x=$('exSheet');x.classList.remove('on');x.style.visibility='';}
@@ -321,9 +324,9 @@ ent.addEventListener('change',e=>{if(e.target.id==='nxEdt'&&e.target.value){st.d
 ent.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||st.busy)return;const a=b.dataset.a,v=b.dataset.v;st.msg='';
   if(a==='k'){const n=(st.s+v).replace(/^0+/,'');if(n.length<8)st.s=n;}
   else if(a==='del')st.s=st.s.slice(0,-1);
-  else if(a==='cat'){st.cat=v;st.more=false;}else if(a==='more')st.more=true;
-  else if(a==='mode'){st.inc=!!v;st.more=false;}else if(a==='who')st.who=1-st.who;
-  else if(a==='pay')st.pay[st.who]=v;else if(a==='car')st.car=v;
+  else if(a==='cat'){st.cat=v;st.more=false;subPay();}else if(a==='more')st.more=true;
+  else if(a==='mode'){st.inc=!!v;st.more=false;}else if(a==='who'){st.who=1-st.who;subPay();}
+  else if(a==='pay'){st.pay[st.who]=v;st.pb=null;}else if(a==='car')st.car=v;
   else if(a==='go'){go();return;}else if(a==='home'){closeE();data();return;}
   else if(a==='again'){const w=st.who;openE();st.who=w;}
   drawE();});
@@ -636,7 +639,7 @@ const psM=o=>{const A=((o?S.methods.ko:S.methods.me)||[]).map(m=>m.name);if(!A.l
 const psDef=o=>{const A=psM(o);return A.includes(st.pay[o])?st.pay[o]:A[0];};
 const nk=s=>String(s).normalize('NFKC').toLowerCase().replace(/\s/g,'');
 const okD=(y,m,d)=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d?ymd(x):'';};
-const PCAT={'デート':'デート・旅行','旅行':'デート・旅行','趣味':'趣味・買い物','買い物':'趣味・買い物','医療':'医療・病院','病院':'医療・病院','スマホ':'スマホ・通信','通信':'スマホ・通信','ガス代':'光熱費','電気代':'光熱費','水道代':'光熱費','食材':'食費','ペット用品':'ペット'};
+const PCAT={'住民税':'税金','市民税':'税金','市県民税':'税金','自動車税':'税金','固定資産税':'税金','所得税':'税金','デート':'デート・旅行','旅行':'デート・旅行','趣味':'趣味・買い物','買い物':'趣味・買い物','医療':'医療・病院','病院':'医療・病院','スマホ':'スマホ・通信','通信':'スマホ・通信','ガス代':'光熱費','電気代':'光熱費','水道代':'光熱費','食材':'食費','ペット用品':'ペット'};
 // 日付の言葉なら YYYY-MM-DD、日付でなければ null、ありえない日なら ''
 function psDate(w){
   const t=new Date(todayStr+'T00:00'),b=n=>{const d=new Date(t);d.setDate(d.getDate()-n);return ymd(d);};
@@ -678,10 +681,10 @@ function psParse(text){
     if(yen.length!==1||!(yen[0]>0)||yen[0]>99999999){bad.push([raw,yen.length>1||num.length>1?'金額が2つ以上あるよ。1行に1つずつ書いてね':'金額が見つからないよ']);continue;}
     r.amount=yen[0];r.date=r.date||day;
     if(!r.cat&&r.old&&!r.item)r.item=r.old;
-    if(!r.cat){const t=r.item,g=/ガソリン|給油/.test(t)?'ガソリン':/猫|キャットフード|ペット(?!ボトル)/.test(t)?'ペット':/カフェ|ランチ|ディナー|レストラン|外食|居酒屋|ラーメン/.test(t)?'外食':/スーパー|コンビニ|食材|弁当/.test(t)?'食費':/洗剤|ドラッグ|ティッシュ|シャンプー/.test(t)?'日用品':guessCat(t);r.cat=CATS.includes(g)?g:'その他';r.gs=1;}
+    if(!r.cat){const t=r.item,g=/ガソリン|給油/.test(t)?'ガソリン':/住民税|市民税|県民税|自動車税|軽自動車税|固定資産税|所得税|税金/.test(t)?'税金':/猫|キャットフード|ペット(?!ボトル)/.test(t)?'ペット':/カフェ|ランチ|ディナー|レストラン|外食|居酒屋|ラーメン/.test(t)?'外食':/スーパー|コンビニ|食材|弁当/.test(t)?'食費':/洗剤|ドラッグ|ティッシュ|シャンプー/.test(t)?'日用品':guessCat(t);r.cat=CATS.includes(g)?g:'その他';r.gs=1;}
     if(r.o===null){const me0=me();r.o=r.m&&!psM(me0).includes(r.m)?1-me0:me0;}
     if(r.m&&!psM(r.o).includes(r.m)){r.w=(r.o?'KOKOA':'MARU')+'に「'+r.m+'」がないから、支払方法を確認してね';r.m='';}
-    if(!r.m)r.m=psDef(r.o);
+    if(!r.m)r.m=(r.cat==='サブスク'&&debitOf(psM(r.o)))||psDef(r.o);
     if(r.cat==='ガソリン'&&!r.car)r.car=r.o?'ko':'me';
     rows.push(r);
   }

@@ -1,5 +1,5 @@
 // こあまる家：オフラインでも開けるようにする
-const CACHE = 'coamaru-v53';
+const CACHE = 'coamaru-v54';
 const CORE = ['./', 'index.html', 'firebase-bridge.js', 'firebase-config.js', 'lucide.min.js', 'logo.png', 'icon-192.png', 'icon-512.png', 'manifest.json', 'firebase-all.js', 'hud.js', 'splash.js', 'night.js', 'night.svg', 'logo-mark.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
