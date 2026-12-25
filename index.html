@@ -396,7 +396,7 @@
     </details></div>
 
     <div class="card">
-      <h2><span class="t"><i data-lucide="cooking-pot"></i> 生活費（食費・日用品・光熱費）</span></h2>
+      <h2><span class="t"><i data-lucide="cooking-pot"></i> 生活費（お店の買い物・光熱費）</span></h2>
       <div style="display:flex;justify-content:space-between;align-items:baseline"><b class="num" style="font-size:22px" id="livUsed">—</b><span class="muted" id="livBud"></span></div>
       <div class="pbar green" id="livBarW"><i id="livBar"></i></div>
       <div class="muted" id="livSub"></div>
@@ -498,7 +498,7 @@
       <summary><i data-lucide="wallet"></i> 予算</summary>
       <div class="row" style="display:none"><label>MARUの月収<small>いつもの金額（確定前はこれで計算）</small></label><input type="number" class="w120" id="sIncMe" inputmode="numeric"></div>
       <div class="row" style="display:none"><label>KOKOAの月収<small>いつもの金額（確定前はこれで計算）</small></label><input type="number" class="w120" id="sIncKo" inputmode="numeric"></div>
-      <div class="row"><label>生活費の予算<small>食費・日用品・光熱費（2人分）</small></label><input type="number" class="w120" id="sLiving" inputmode="numeric"></div>
+      <div class="row"><label>生活費の予算<small>お店の買い物・光熱費（2人分）</small></label><input type="number" class="w120" id="sLiving" inputmode="numeric"></div>
       <div class="row"><label>毎月の貯金<small>結婚・出産用。先に取っておく</small></label><input type="number" class="w120" id="sSave" inputmode="numeric"></div>
       <div class="row"><label>支払いを知らせる日数<small>この日数前から黄色で表示</small></label><input type="number" class="w50" id="sNotify" inputmode="numeric"></div>
     </details></div>
@@ -1267,7 +1267,7 @@ async function readReceipt(file){
   const prompt=`これは日本のお店のレシートの写真です。内容を読み取って、次の形のJSONだけを返してください。
 {"shop":"店名","date":"YYYY-MM-DD または null","total":支払い合計(税込・整数),"category":"カテゴリー","item":"何を買ったかの短い要約(15文字以内)","items":[{"name":"品名","price":整数}]}
 - categoryは次のどれか1つ: ${VAR_CATS.join('、')}
-- スーパーの食材は「食費」、飲食店は「外食」、ドラッグストアの日用品は「日用品」、ガソリンスタンドは「車」。
+- カテゴリにお店の名前があれば、そのお店を選ぶ。なければ、飲食店は「外食」、ガソリンスタンドは「ガソリン」、それ以外の買い物は「その他」。
 - 年が読めないときは今日(${todayStr})に近い日付にしてください。
 - itemsは主な品物を最大15個まで。
 - totalは「合計」「お買上計」など実際に払った金額。「小計」「お預り」「お釣り」「ポイント」の数字は使わないでください。割引があれば割引後の金額にしてください。
@@ -1337,7 +1337,7 @@ function normalize(d){
   const s=Object.assign(JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),JSON.parse(JSON.stringify(d||{})));
   s.fixed=s.fixed||{me:[],ko:[]};s.fixed.me=s.fixed.me||[];s.fixed.ko=s.fixed.ko||[];
   s.extras=s.extras||{};s.incomes=s.incomes||{me:0,ko:0};s.subs=s.subs||[];s.goals=s.goals||[];
-  s.debt=Object.assign({},DEFAULT_SETTINGS.debt,s.debt||{});s.incomeActual=s.incomeActual||{};s.paid=s.paid||{};s.extraIncome=s.extraIncome||{};s.bonusMonths=Array.isArray(s.bonusMonths)?s.bonusMonths:[];s.carNames=Object.assign({me:'GR86',ko:'パッソ'},s.carNames||{});s.methods=s.methods||{me:[],ko:[]};s.methods.me=s.methods.me||[];s.methods.ko=s.methods.ko||[];return s;
+  s.debt=Object.assign({},DEFAULT_SETTINGS.debt,s.debt||{});s.incomeActual=s.incomeActual||{};s.paid=s.paid||{};s.extraIncome=s.extraIncome||{};s.bonusMonths=Array.isArray(s.bonusMonths)?s.bonusMonths:[];s.shops=Array.isArray(s.shops)?s.shops:[{n:'TRIAL'}];s.shopMap=s.shopMap||{};s.shopGone=Array.isArray(s.shopGone)?s.shopGone:[];s.carNames=Object.assign({me:'GR86',ko:'パッソ'},s.carNames||{});s.methods=s.methods||{me:[],ko:[]};s.methods.me=s.methods.me||[];s.methods.ko=s.methods.ko||[];return s;
 }
 $('xCat').innerHTML=CATS.map(c=>`<option${c==='その他'?' selected':''}>${c}</option>`).join('');
 renderCatGrid();renderSettings();renderSubs();render();icons();sndIcon();
@@ -6143,11 +6143,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.40.1';
+const VER='1.41.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.41.0',d:'2026-12-25',t:['買い物のカテゴリを、お店の名前にした（食費・日用品・趣味・買い物の代わり）。お店は設定の「お店」で追加・名前の変更・並べ替え・削除ができる','カテゴリに「保険」を追加']},
   {v:'1.40.1',d:'2026-12-25',t:['設定から「2人の精算」をなくした']},
   {v:'1.40.0',d:'2026-12-25',t:['ホームの右のメーター（USED %）を押すと、使ったお金を1件ずつ見られる。カテゴリでしぼったり、前の期間も見られる','まちがえた記録を、一覧から消せる']},
   {v:'1.39.0',d:'2026-12-25',t:['出費の入力画面を新しいデザインに：光るメーター、カテゴリのアイコン、丸いスタートボタンの「記録」','支払方法に「振込」を追加（登録しなくても選べる）']},
@@ -7617,15 +7618,15 @@ function setSplit(on){
   split=on;document.getElementById('spBox').style.display=on?'block':'none';
   const t=document.getElementById('spTog');t.textContent=on?'× 分けるのをやめる':'＋ カテゴリごとに分ける';
   amt.readOnly=on;
-  if(on){const first=num(amt.value);rows=[{c:document.querySelector('#exCat .on')?document.querySelector('#exCat .on').dataset.c:'食費',a:first||''},{c:'日用品',a:''}];drawRows();sync();}
+  if(on){const first=num(amt.value);rows=[{c:document.querySelector('#exCat .on')?document.querySelector('#exCat .on').dataset.c:CATS[0],a:first||''},{c:CATS[1],a:''}];drawRows();sync();}
   else{amt.readOnly=false;}
 }
 document.getElementById('spTog').onclick=()=>setSplit(!split);
-document.getElementById('spAdd').onclick=()=>{rows.push({c:'食費',a:''});drawRows();};
+document.getElementById('spAdd').onclick=()=>{rows.push({c:CATS[0],a:''});drawRows();};
 const box=document.getElementById('spRows');
 box.addEventListener('input',e=>{const t=e.target;if(t.dataset.a!==undefined){rows[+t.dataset.a].a=num(t.value);sync();}});
 box.addEventListener('change',e=>{const t=e.target;if(t.dataset.c!==undefined)rows[+t.dataset.c].c=t.value;if(t.dataset.a!==undefined){rows[+t.dataset.a].a=num(t.value);sync();}});
-box.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;rows.splice(+x.dataset.x,1);if(!rows.length)rows.push({c:'食費',a:''});drawRows();sync();});
+box.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x)return;rows.splice(+x.dataset.x,1);if(!rows.length)rows.push({c:CATS[0],a:''});drawRows();sync();});
 // 開くたびに分けるを戻す
 new MutationObserver(()=>{if(sh.classList.contains('on')&&split&&!document.getElementById('exAmt').value)setSplit(false);}).observe(sh,{attributes:true,attributeFilter:['class']});
 // 数字の読み取り（カンマ入りでもOK）
@@ -7633,7 +7634,7 @@ const upd0=window.__exUpd;
 const go=document.getElementById('exGo');
 go.onclick=async()=>{
   const $=id=>document.getElementById(id),msg=$('exMsg');
-  const parts=split?rows.filter(r=>num(r.a)>0).map(r=>({c:r.c,a:num(r.a)})):[{c:(document.querySelector('#exCat .on')||{dataset:{c:'食費'}}).dataset.c,a:num(amt.value)}];
+  const parts=split?rows.filter(r=>num(r.a)>0).map(r=>({c:r.c,a:num(r.a)})):[{c:(document.querySelector('#exCat .on')||{dataset:{c:'その他'}}).dataset.c,a:num(amt.value)}];
   if(!parts.length||parts.some(x=>x.a<=0)){msg.textContent='金額を入れてね';return;}
   const pay=(document.querySelector('#exPay .on')||{dataset:{p:'マル|現金'}}).dataset.p;const [o,n]=pay.split('|');
   const dt=$('exDate').value||todayStr,w=o==='心愛'?'心愛':'自分',item=$('exItem').value.trim();
