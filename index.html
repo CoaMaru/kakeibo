@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>こあまる家</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Saira:wght@400;600&family=Murecho:wght@400;600;800&family=Noto+Sans+JP:wght@400;600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Saira:wght@400;600&family=Chakra+Petch:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@500;700&family=Murecho:wght@400;600;800&family=Noto+Sans+JP:wght@400;600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --bg:#040404; --card:rgba(20,20,22,.5); --ink:#f2f2f2; --sub:#9a9a9e; --line:rgba(235,235,235,.18); --soft:rgba(255,255,255,.08);
@@ -6143,11 +6143,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.45.0';
+const VER='1.45.1';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.45.1',d:'2026-12-27',t:['ホームのメーターを全部、金属のふちと黒い文字盤の、本物の後付けメーターみたいなデザインに。メインは少し小さくして、メーターの間をあけた','メインのメーターに「BALANCE」の文字と、残りが収入の何％かの表示を追加','「給料日まで・1日あたり・2人の収入」と「次の支払い」を、車の情報ディスプレイみたいな見た目に','ガソリンの走れる距離の計算を、本物のGR86のメーターに近づけた','まとめて記録で「残り88km」と書くと、給油前の残りから正しい量を計算','ホームと立ち上げの文字を、車のメーターみたいなスタイリッシュな書体に。説明の文字も見やすい白に','立ち上げを、ホームと同じ6つのメーターが点灯して、針がいっしょにフルまで動く形に。前より短くした（車はなし）']},
   {v:'1.45.0',d:'2026-12-26',t:['ホームの並びを新しくした。上から、メインと2つのメーター、3連メーター（生活費・未払い・今月の貯金）、そのほかの順。全体を少し上に','背景を、車が夜の大きな橋を走る景色に。星・月・天の川と、たまに流れ星','毎月の固定費の一覧を追加（設定の「固定費」か、支払いの一覧の下から）。追加・直す・消すもできる','ホームのガソリンを、GR86とPASSOの2台分のメーターに。給油すると増えて、燃費と1日に走る距離から、1日ごとに減っていく','立ち上げで、3つのメーターの針がいっしょにフルまで動いて、ホームと同じ場所で止まってから、ホームに変わるようにした']},
   {v:'1.44.0',d:'2026-12-26',t:['「使ったお金」の一覧から、記録した出費を直せる（金額・内容・日付・カテゴリ・支払方法など）','サブスクに登録していないサブスクみたいな出費を、「要確認」で「これはサブスク？」と教えてくれる']},
   {v:'1.43.0',d:'2026-12-26',t:['支払い予定と、記録した出費が同じみたいなときに「要確認」と教えてくれる。押すと支払い済みになる']},
