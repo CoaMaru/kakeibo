@@ -6143,11 +6143,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.45.1';
+const VER='1.46.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.46.0',d:'2026-12-27',t:['出費の入力で「ガソリン」を選ぶと、給油量・メーター・給油前の残り（あと何km）も入れられるように','記録した給油の「直す」にも、給油前の残りを追加','出費の入力画面を、ホームのメーターとおそろいの金属デザインに。閉じる・まとめて・くわしくは下に','設定・サブスク・収入・使ったお金など、全部の画面のデザインをおそろいに','ボタンをGR86の運転席と同じ、銀のスイッチに。出費と記録はスタートボタンに']},
   {v:'1.45.1',d:'2026-12-27',t:['ホームのメーターを全部、金属のふちと黒い文字盤の、本物の後付けメーターみたいなデザインに。メインは少し小さくして、メーターの間をあけた','メインのメーターに「BALANCE」の文字と、残りが収入の何％かの表示を追加','「給料日まで・1日あたり・2人の収入」と「次の支払い」を、車の情報ディスプレイみたいな見た目に','ガソリンの走れる距離の計算を、本物のGR86のメーターに近づけた','まとめて記録で「残り88km」と書くと、給油前の残りから正しい量を計算','ホームと立ち上げの文字を、車のメーターみたいなスタイリッシュな書体に。説明の文字も見やすい白に','立ち上げを、ホームと同じ6つのメーターが点灯して、針がいっしょにフルまで動く形に。前より短くした（車はなし）']},
   {v:'1.45.0',d:'2026-12-26',t:['ホームの並びを新しくした。上から、メインと2つのメーター、3連メーター（生活費・未払い・今月の貯金）、そのほかの順。全体を少し上に','背景を、車が夜の大きな橋を走る景色に。星・月・天の川と、たまに流れ星','毎月の固定費の一覧を追加（設定の「固定費」か、支払いの一覧の下から）。追加・直す・消すもできる','ホームのガソリンを、GR86とPASSOの2台分のメーターに。給油すると増えて、燃費と1日に走る距離から、1日ごとに減っていく','立ち上げで、3つのメーターの針がいっしょにフルまで動いて、ホームと同じ場所で止まってから、ホームに変わるようにした']},
   {v:'1.44.0',d:'2026-12-26',t:['「使ったお金」の一覧から、記録した出費を直せる（金額・内容・日付・カテゴリ・支払方法など）','サブスクに登録していないサブスクみたいな出費を、「要確認」で「これはサブスク？」と教えてくれる']},
@@ -7453,7 +7454,7 @@ st.textContent=`#jvDet,#jvDock,#jvHandle{display:none!important}
 document.head.appendChild(st);
 const btn=document.createElement('button');btn.id='jvAdd';btn.type='button';btn.innerHTML=LI('plus')+'<span>出費を入力</span>';document.body.appendChild(btn);
 const sh=document.createElement('div');sh.id='exSheet';
-sh.innerHTML='<div class="bx"><h3><span>REC ・ 出費を入力</span><button type="button" id="exX">×</button></h3><div class="amt2"><label for="exAmt" style="display:none">金額</label><span>¥</span><input type="number" id="exAmt" inputmode="numeric" placeholder="0"></div><div class="lb">カテゴリ</div><div class="ch" id="exCat"></div><div class="lb">支払方法</div><div class="ch" id="exPay"></div><div class="lb">内容（なくてOK）</div><input class="t" id="exItem" placeholder="例：スーパーで食材"><div class="lb">日付</div><input class="t" type="date" id="exDate"><button class="go" id="exGo" type="button">記録する</button><div class="ms" id="exMsg"></div></div>';
+sh.innerHTML='<div class="bx"><h3><span>出費をくわしく</span><button type="button" id="exX">×</button></h3><div class="amt2"><label for="exAmt" style="display:none">金額</label><span>¥</span><input type="number" id="exAmt" inputmode="numeric" placeholder="0"></div><div class="lb">カテゴリ</div><div class="ch" id="exCat"></div><div class="lb">支払方法</div><div class="ch" id="exPay"></div><div class="lb">内容（なくてOK）</div><input class="t" id="exItem" placeholder="例：スーパーで食材"><div class="lb">日付</div><input class="t" type="date" id="exDate"><button class="go" id="exGo" type="button">記録する</button><div class="ms" id="exMsg"></div></div>';
 document.body.appendChild(sh);try{icons();}catch(_){}
 let cat='食費',pay='';
 const opts=()=>{const L=[];[['マル',S.methods.me],['心愛',S.methods.ko]].forEach(([o,A])=>{const B=(A||[]).map(m=>m.name);if(!B.length)B.push('現金');if(!B.includes('振込'))B.push('振込');B.forEach(n=>L.push([o,n]));});return L;};
@@ -7514,7 +7515,7 @@ const bar=document.createElement('div');bar.id='jvBar';
 bar.innerHTML=`<button type="button" id="bgEx">${LI('gauge')}<span>出費</span></button><button type="button" id="bgSb">${LI('repeat')}<span>サブスク</span></button>`;
 document.body.appendChild(bar);
 const sh=document.createElement('div');sh.id='sbSheet';
-sh.innerHTML='<div class="bx"><h3><span>SUBSCRIPTION ・ サブスク管理</span><button type="button" id="sbX">×</button></h3><div class="tot"><span>毎月の合計</span><b id="sbTot">¥0</b></div><div class="per"><button type="button" id="sbP">‹</button><span id="sbL"></span><button type="button" id="sbN">›</button></div><div class="hd"><span>済</span><span>名前</span><span style="text-align:right">金額</span><span style="text-align:center">支払日</span><span></span></div><div id="sbList"></div><button type="button" class="add" id="sbAdd">＋ サブスクを追加</button><div class="ms" id="sbMsg"></div><div class="note">チェックは管理用です。利用可能額には反映されません</div></div>';
+sh.innerHTML='<div class="bx"><h3><span>サブスク</span><button type="button" id="sbX">×</button></h3><div class="tot"><span>毎月の合計</span><b id="sbTot">¥0</b></div><div class="per"><button type="button" id="sbP">‹</button><span id="sbL"></span><button type="button" id="sbN">›</button></div><div class="hd"><span>済</span><span>名前</span><span style="text-align:right">金額</span><span style="text-align:center">支払日</span><span></span></div><div id="sbList"></div><button type="button" class="add" id="sbAdd">＋ サブスクを追加</button><div class="ms" id="sbMsg"></div><div class="note">チェックは管理用です。利用可能額には反映されません</div></div>';
 document.body.appendChild(sh);try{icons();}catch(_){}
 document.getElementById('bgEx').onclick=()=>document.getElementById('jvAdd').click();
 const sk=s=>(s.name||'')+'';const ck=()=>{S.subChk=S.subChk||{};return S.subChk[P]=S.subChk[P]||{};};
@@ -7573,7 +7574,7 @@ const dial=document.createElement('div');dial.className='dial';
 const N=54,cx=150,cy=128,R=112;let tk='';
 for(let i=0;i<=N;i++){const a=(135+270*i/N)*Math.PI/180,big=i%9===0,r1=R-(big?14:8),x1=cx+r1*Math.cos(a),y1=cy+r1*Math.sin(a),x2=cx+R*Math.cos(a),y2=cy+R*Math.sin(a);tk+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${i>N*.86?'#ff4a3a':'#fff'}" stroke-width="${big?2.4:1.2}" opacity="${big?1:.55}"/>`;}
 let nm='';for(let i=0;i<=10;i++){const a=(135+270*i/10)*Math.PI/180;nm+=`<text x="${(cx+R-30)*0+cx+(R-30)*Math.cos(a)}" y="${cy+(R-30)*Math.sin(a)+4}" fill="${i>=9?'#ff6a5a':'#fff'}" font-size="11" font-weight="700" text-anchor="middle" font-family="Orbitron,sans-serif">${i}</text>`;}
-dial.innerHTML=`<svg viewBox="0 0 300 250"><circle cx="${cx}" cy="${cy}" r="${R+6}" fill="none" stroke="rgba(255,255,255,.14)"/>${tk}${nm}<path id="exArc" fill="none" stroke="#b078ff" stroke-width="5" stroke-linecap="round"/><line id="exNd" x1="${cx}" y1="${cy-66}" x2="${cx}" y2="${cy-100}" stroke="#b078ff" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #b078ff)"/></svg><div class="cap">EXPENSE ・ 出費</div><div class="aft"></div>`;
+dial.innerHTML=`<svg viewBox="0 0 300 250"><defs><linearGradient id="exgB" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#d9d2ee"/><stop offset=".28" stop-color="#6a6285"/><stop offset=".55" stop-color="#2b2540"/><stop offset=".8" stop-color="#857ba6"/><stop offset="1" stop-color="#3a3352"/></linearGradient><radialGradient id="exgF"><stop offset="0" stop-color="#07060d"/><stop offset=".62" stop-color="#0a0813"/><stop offset="1" stop-color="#241b3d"/></radialGradient></defs><circle cx="${cx}" cy="${cy}" r="${R+9}" fill="url(#exgF)" stroke="url(#exgB)" stroke-width="3.400"/>${tk}${nm}<path id="exArc" fill="none" stroke="#b078ff" stroke-width="5" stroke-linecap="round"/><line id="exNd" x1="${cx}" y1="${cy-66}" x2="${cx}" y2="${cy-100}" stroke="#b078ff" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 4px #b078ff)"/></svg><div class="cap">出費</div><div class="aft"></div>`;
 dial.appendChild(amt);
 bx.insertBefore(dial,bx.querySelector('.lb'));
 const sep=document.createElement('div');sep.className='sep';bx.insertBefore(sep,dial.nextSibling);
@@ -7584,8 +7585,8 @@ function upd(){
   const ang=135+270*f;
   document.getElementById('exNd').setAttribute('transform',`rotate(${ang-270} ${cx} ${cy})`);
   const a0=135*Math.PI/180,a1=ang*Math.PI/180;
-  const P0=[cx+(R+6)*Math.cos(a0),cy+(R+6)*Math.sin(a0)],P1=[cx+(R+6)*Math.cos(a1),cy+(R+6)*Math.sin(a1)];
-  document.getElementById('exArc').setAttribute('d',f>0?`M${P0[0].toFixed(1)} ${P0[1].toFixed(1)} A${R+6} ${R+6} 0 ${270*f>180?1:0} 1 ${P1[0].toFixed(1)} ${P1[1].toFixed(1)}`:'');
+  const P0=[cx+(R+3)*Math.cos(a0),cy+(R+3)*Math.sin(a0)],P1=[cx+(R+3)*Math.cos(a1),cy+(R+3)*Math.sin(a1)];
+  document.getElementById('exArc').setAttribute('d',f>0?`M${P0[0].toFixed(1)} ${P0[1].toFixed(1)} A${R+3} ${R+3} 0 ${270*f>180?1:0} 1 ${P1[0].toFixed(1)} ${P1[1].toFixed(1)}`:'');
   const aft=dial.querySelector('.aft'),r=window.__exInc?left+a:left-a;
   aft.innerHTML=`記録後の利用可能額 <b class="${r<0?'neg':''}">${yen(r)}</b>`;
 }
@@ -7646,7 +7647,7 @@ go.onclick=async()=>{
   if(!parts.length||parts.some(x=>x.a<=0)){msg.textContent='金額を入れてね';return;}
   const pay=(document.querySelector('#exPay .on')||{dataset:{p:'マル|現金'}}).dataset.p;const [o,n]=pay.split('|');
   const dt=$('exDate').value||todayStr,w=o==='心愛'?'心愛':'自分',item=$('exItem').value.trim();
-  const recs=parts.map(x=>({item,date:dt,amount:x.a,category:x.c,who:w,kind:LIVING.includes(x.c)?'2人の生活費':'個人',shop:'',memo:split?'まとめ買い':'',method:n,payer:o,ts:dt===todayStr?Date.now():new Date(dt+'T12:00').getTime(),...(x.c==='ガソリン'?(()=>{const o={car:window.__exCar||'me'};const l=parseFloat(((document.getElementById('exLit')||{}).value||'').replace(/[^\d.]/g,''))||0,od=+(((document.getElementById('exOdo')||{}).value)||'').replace(/\D/g,'')||0;if(l>0)o.liters=l;if(od>0)o.odo=od;return o;})():{})}));
+  const recs=parts.map(x=>({item,date:dt,amount:x.a,category:x.c,who:w,kind:LIVING.includes(x.c)?'2人の生活費':'個人',shop:'',memo:split?'まとめ買い':'',method:n,payer:o,ts:dt===todayStr?Date.now():new Date(dt+'T12:00').getTime(),...(x.c==='ガソリン'?(()=>{const o={car:window.__exCar||'me'};const l=parseFloat(((document.getElementById('exLit')||{}).value||'').replace(/[^\d.]/g,''))||0,od=+(((document.getElementById('exOdo')||{}).value)||'').replace(/\D/g,'')||0;if(l>0)o.liters=l;if(od>0)o.odo=od;if(window.__exRange!=null)o.range=window.__exRange;window.__exRange=null;return o;})():{})}));
   const done=()=>{amt.value='';$('exItem').value='';if(split)setSplit(false);amt.dispatchEvent(new Event('input',{bubbles:true}));msg.textContent='記録しました';setTimeout(()=>sh.classList.remove('on'),700);};
   if(!db){recs.forEach((r,i)=>EXP.push({...r,id:'local'+Date.now()+i}));render();done();return;}
   try{await Promise.all(recs.map(r=>db.collection('expenses').add(r)));done();}catch(err){msg.textContent='記録できませんでした：'+(err&&err.code||'');}
@@ -7729,7 +7730,7 @@ const cv=document.getElementById('jvCv');(cv||document.body).appendChild(hot);
 const F=CanvasRenderingContext2D.prototype.fillText;
 CanvasRenderingContext2D.prototype.fillText=function(t){const a=[...arguments];if(a[0]==='2人の月収')a[0]='2人の収入 ＋';return F.apply(this,a);};
 const sh=document.createElement('div');sh.id='inSheet';
-sh.innerHTML=`<div class="bx"><h3><span>INCOME ・ 2人の収入</span><button type="button" id="inX">×</button></h3>
+sh.innerHTML=`<div class="bx"><h3><span>2人の収入</span><button type="button" id="inX">×</button></h3>
 <div class="per"><button type="button" id="inP">‹</button><span id="inL"></span><button type="button" id="inN">›</button></div>
 <div class="tot"><span>この期間の収入</span><b id="inT">¥0</b></div>
 <div class="lb">給料</div>
@@ -7829,8 +7830,8 @@ function setMode(i){
   L.pay.textContent=i?'入金先':'支払方法';
   L.item.textContent=i?'名前（お小遣い・返金など）':'内容（なくてOK）';
   $('exItem').placeholder=i?'例：お小遣い':'例：スーパーで食材';
-  bx.querySelector('h3 span').textContent=i?'IN ・ 臨時収入':'REC ・ 出費を入力';
-  const cap=bx.querySelector('.dial .cap');if(cap)cap.textContent=i?'INCOME ・ 臨時収入':'EXPENSE ・ 出費';
+  bx.querySelector('h3 span').textContent=i?'臨時収入':'出費をくわしく';
+  const cap=bx.querySelector('.dial .cap');if(cap)cap.textContent=i?'臨時収入':'出費';
   $('exAmt').dispatchEvent(new Event('input',{bubbles:true}));
   go.textContent=i?'入金を記録する':'記録する';
 }
@@ -7875,7 +7876,7 @@ const st=document.createElement('style');st.textContent=css+`#stSheet .mstep{dis
 #jvBar{gap:10px!important}`;
 document.head.appendChild(st);
 const sh=document.createElement('div');sh.id='stSheet';
-sh.innerHTML=`<div class="bx"><h3><span>SETTINGS ・ 設定</span><button type="button" id="stX">×</button></h3>
+sh.innerHTML=`<div class="bx"><h3><span>設定</span><button type="button" id="stX">×</button></h3>
 <div class="lb">賞与（ボーナス）</div>
 <div class="hint">賞与が出る月を選んで入力します。その月だけに入ります。</div>
 <div class="mstep"><button type="button" id="stP">‹</button><span id="stM"></span><button type="button" id="stN">›</button></div>
@@ -7932,7 +7933,7 @@ S.bonusMonths=Array.isArray(S.bonusMonths)?S.bonusMonths:[];
 const bm=()=>Array.isArray(S.bonusMonths)?S.bonusMonths:(S.bonusMonths=[]);
 /* ---- 設定画面を作り直す ---- */
 const sh=$('stSheet'),bx=sh.querySelector('.bx');
-bx.innerHTML=`<h3><span>SETTINGS ・ 設定</span><button type="button" id="stX">×</button></h3>
+bx.innerHTML=`<h3><span>設定</span><button type="button" id="stX">×</button></h3>
 <div class="lb">賞与が出る月</div>
 <div class="hint">選んだ月の期間だけ、収入の画面に「賞与」の入力欄が出ます。<br>（例：12月 ＝ 11/25〜12/24 の期間）</div>
 <div class="mgrid" id="stG"></div>
