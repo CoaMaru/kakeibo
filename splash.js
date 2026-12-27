@@ -22,25 +22,12 @@ document.body.appendChild(s);
 const sv=s.querySelector('svg');
 const place=()=>{const L=window.nxL();s.querySelector('.nxSt').style.transform=`translate(${-195*L.s}px,0) scale(${L.s})`;s.querySelector('.nxCity').style.setProperty('--lift',L.lift*L.s+'px');sv.style.top=L.top+'px';};
 place();addEventListener('resize',place);
-// ---- エンジン音（engine.js。スマホごとに nxEng：n＝ノーマル、s＝スポーツマフラー、0＝なし）----
-const EG=window.nxEngine={ctx:null,buf:{},src:null,g:null,
-  kind(){try{return localStorage.getItem('nxEng')||'s';}catch(_){return 's';}},
-  load(){return EG.p||(EG.p=new Promise(ok=>{if(window.__eng)return ok();const c=document.createElement('script');c.src='engine.js';c.onload=ok;c.onerror=()=>{EG.p=null;ok();};document.head.appendChild(c);}));},
-  async prep(k){try{if(navigator.audioSession)navigator.audioSession.type='ambient';}catch(_){} // iPhoneの消音スイッチに合わせ、ほかの音楽も止めない
-    try{EG.ctx=EG.ctx||new (window.AudioContext||window.webkitAudioContext)();if(EG.ctx.state!=='running')Promise.resolve(EG.ctx.resume()).catch(()=>{});
-      if(EG.buf[k])return;await EG.load();const b=atob(window.__eng[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-      EG.buf[k]=await new Promise((ok,ng)=>{const q=EG.ctx.decodeAudioData(u.buffer,ok,ng);if(q&&q.catch)q.catch(ng);});}catch(_){}},
-  start(k,at){const c=EG.ctx,b=EG.buf[k];if(!c||!b||c.state!=='running')return false;EG.stop(.05);const o=c.createBufferSource(),g=c.createGain();o.buffer=b;g.gain.value=.6;o.connect(g);g.connect(c.destination);o.start(0,Math.max(0,at||0));EG.src=o;EG.g=g;o.onended=()=>{if(EG.src===o)EG.src=null;};return true;},
-  stop(d){const o=EG.src,g=EG.g,c=EG.ctx;if(!o)return;EG.src=null;try{g.gain.setValueAtTime(g.gain.value,c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+d);o.stop(c.currentTime+d+.02);}catch(_){}}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)EG.stop(.1);});
-const EK=EG.kind();let rung=EK==='0';if(!rung&&!still)EG.prep(EK);
 let hold=0,done=false,last=null,t=0,raf,loaded=false;
 const boot=()=>{loaded=true;};
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boot):boot();
 const gate=()=>{const a=document.getElementById('authGate');return a&&a.classList.contains('on');};
 const end=()=>{if(done||!loaded)return;done=true;cancelAnimationFrame(raf);removeEventListener('resize',place);s.classList.add('out');setTimeout(()=>s.remove(),380);};
-// iPhoneは、画面に触るまで音を出せない決まり。音がまだ出せないときの1回目のタップは、飛ばさずに音を出すのに使う
-s.onclick=()=>{if(!rung&&EG.ctx&&EG.ctx.state!=='running'){EG.prep(EK);return;}EG.stop(.25);rung=true;end();};
+s.onclick=end;
 // 0〜0.6 メーターがふわっと出る → データが読めるまで待つ → 0.95〜1.75 針がフルまで → 1.85〜2.65 ホームと同じ場所まで戻る
 const HOLD=.7;
 const draw=q=>{const m=window.__nxDial?cl((q-.05)/.55):0;
@@ -52,7 +39,6 @@ const f=n=>{if(done)return;if(last==null)last=n;let d=Math.min(.05,(n-last)/1000
   if(!loaded){raf=requestAnimationFrame(f);return;}         // アプリの準備ができたら動き出す（途中でカクつかないように）
   if(t>=HOLD&&!gate()&&(hold<.15||(!window.__nxReady&&hold<4.8))){hold+=d;d=0;} // データが読めるまでは、メーターのまま待つ
   t+=d;if(gate()&&t>HOLD){end();return;}
-  if(!rung&&t>HOLD+.27)rung=t>HOLD+1.6||EG.start(EK,t-HOLD-.27); // 針と音をそろえる
   draw(t);if(t>=2.8){end();return;}raf=requestAnimationFrame(f);};
 raf=requestAnimationFrame(f);
 setTimeout(()=>{loaded=true;},12000);setTimeout(()=>{loaded=true;end();},22000);
