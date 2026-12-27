@@ -6144,11 +6144,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.46.2';
+const VER='1.47.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.47.0',d:'2026-12-27',t:['ガソリンの入力に「給油後」の残りを追加。車に出ている「あと何km」から計算が始まるように','ガソリンの画面で、いまの「あと何km」を数字で合わせられるように','会社までの距離と出勤の日数から、1日に減る量を計算できるように']},
   {v:'1.46.2',d:'2026-12-27',t:['ガソリンの「あと何km」が大きく出すぎるのを直した（給油の入れ忘れがあっても、燃費がおかしくならないように）']},
   {v:'1.46.1',d:'2026-12-27',t:['「まとめて記録」の確認画面に、ガソリンの給油量・メーター・給油前の残りも出るように。その場で直せるよ']},
   {v:'1.46.0',d:'2026-12-27',t:['出費の入力で「ガソリン」を選ぶと、給油量・メーター・給油前の残り（あと何km）も入れられるように','記録した給油の「直す」にも、給油前の残りを追加','出費の入力画面を、ホームのメーターとおそろいの金属デザインに。閉じる・まとめて・くわしくは下に','設定・サブスク・収入・使ったお金など、全部の画面のデザインをおそろいに','ボタンをGR86の運転席と同じ、銀のスイッチに。出費と記録はスタートボタンに']},
@@ -7650,7 +7651,7 @@ go.onclick=async()=>{
   if(!parts.length||parts.some(x=>x.a<=0)){msg.textContent='金額を入れてね';return;}
   const pay=(document.querySelector('#exPay .on')||{dataset:{p:'マル|現金'}}).dataset.p;const [o,n]=pay.split('|');
   const dt=$('exDate').value||todayStr,w=o==='心愛'?'心愛':'自分',item=$('exItem').value.trim();
-  const recs=parts.map(x=>({item,date:dt,amount:x.a,category:x.c,who:w,kind:LIVING.includes(x.c)?'2人の生活費':'個人',shop:'',memo:split?'まとめ買い':'',method:n,payer:o,ts:dt===todayStr?Date.now():new Date(dt+'T12:00').getTime(),...(x.c==='ガソリン'?(()=>{const o={car:window.__exCar||'me'};const l=parseFloat(((document.getElementById('exLit')||{}).value||'').replace(/[^\d.]/g,''))||0,od=+(((document.getElementById('exOdo')||{}).value)||'').replace(/\D/g,'')||0;if(l>0)o.liters=l;if(od>0)o.odo=od;if(window.__exRange!=null)o.range=window.__exRange;window.__exRange=null;return o;})():{})}));
+  const recs=parts.map(x=>({item,date:dt,amount:x.a,category:x.c,who:w,kind:LIVING.includes(x.c)?'2人の生活費':'個人',shop:'',memo:split?'まとめ買い':'',method:n,payer:o,ts:dt===todayStr?Date.now():new Date(dt+'T12:00').getTime(),...(x.c==='ガソリン'?(()=>{const o={car:window.__exCar||'me'};const l=parseFloat(((document.getElementById('exLit')||{}).value||'').replace(/[^\d.]/g,''))||0,od=+(((document.getElementById('exOdo')||{}).value)||'').replace(/\D/g,'')||0;if(l>0)o.liters=l;if(od>0)o.odo=od;if(window.__exRange!=null)o.range=window.__exRange;window.__exRange=null;if(window.__exAfter!=null)o.after=window.__exAfter;window.__exAfter=null;return o;})():{})}));
   const done=()=>{amt.value='';$('exItem').value='';if(split)setSplit(false);amt.dispatchEvent(new Event('input',{bubbles:true}));msg.textContent='記録しました';setTimeout(()=>sh.classList.remove('on'),700);};
   if(!db){recs.forEach((r,i)=>EXP.push({...r,id:'local'+Date.now()+i}));render();done();return;}
   try{await Promise.all(recs.map(r=>db.collection('expenses').add(r)));done();}catch(err){msg.textContent='記録できませんでした：'+(err&&err.code||'');}
