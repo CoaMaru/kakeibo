@@ -876,7 +876,7 @@ function psParse(text){
       const c=CATS.includes(w)?w:CATS.includes(PCAT[w])?PCAT[w]:(shops().find(x=>shKey(x.n)===shKey(w))||{}).n;if(!c&&DROPC.includes(w)){r.old=w;continue;}if(c&&!r.cat){r.cat=c;if(c!==w&&shKey(c)!==shKey(w)&&!CATS.some(x=>x.split('・').includes(w)))rest.push(w);continue;}
       const k=!r.m&&all.find(n=>nk(n)===nk(w));if(k){r.m=k;continue;}
       let m;const cn=S.carNames||{};
-      if(nk(w)===nk(cn.me||'GR86')){r.car='me';continue;}if(nk(w)===nk(cn.ko||'パッソ')){r.car='ko';continue;}
+      if([cn.me||'GR86','GR86'].some(n=>nk(n)===nk(w))){r.car='me';continue;}if([cn.ko||'パッソ','パッソ','PASSO'].some(n=>nk(n)===nk(w))){r.car='ko';continue;}
       if(m=w.match(/^(\d+(?:\.\d+)?)(?:l|リットル)$/i)){r.liters=+m[1];continue;}if(m=w.match(/^給油後(?:の?残り)?([\d,]+)km$/i)){r.after=+m[1].replace(/,/g,'');continue;}if(m=w.match(/^(?:給油前(?:の?残り)?|残り?|あと)([\d,]+)km$/i)){r.range=+m[1].replace(/,/g,'');continue;}if(m=w.match(/^([\d,]+)km$/i)){r.odo=+m[1].replace(/,/g,'');continue;}
       if(m=w.match(/^(.*?)(?:¥([\d,]+)円?|([\d,]*\d)円)$/)){yen.push(+(m[2]||m[3]).replace(/,/g,''));if(m[1])rest.push(m[1]);continue;}
       if(/^\d[\d,]*$/.test(w)){num.push([+w.replace(/,/g,''),rest.length,w]);rest.push(null);continue;}
