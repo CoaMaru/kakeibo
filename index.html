@@ -6153,11 +6153,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.50.5';
+const VER='1.50.6';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.50.6',d:'2026-12-28',t:['サブスクの画面に、使ってないものを解約するといくら安くなるか（毎月・1年）を表示']},
   {v:'1.50.5',d:'2026-12-28',t:['サブスクのチェックを「使ってる」の印に。チェックがないものは薄く、つけると濃く表示']},
   {v:'1.50.4',d:'2026-12-27',t:['出費の画面のカテゴリや支払方法のボタンを、数字キーと同じ黒いキーに（選ぶと紫に光る）']},
   {v:'1.50.3',d:'2026-12-27',t:['メーターの針を、根元が銀で先が紫に光る剣の形に（ホーム・立ち上げ・出費の入力）']},
@@ -7539,17 +7540,21 @@ const bar=document.createElement('div');bar.id='jvBar';
 bar.innerHTML=`<button type="button" id="bgEx">${LI('gauge')}<span>出費</span></button><button type="button" id="bgSb">${LI('repeat')}<span>サブスク</span></button>`;
 document.body.appendChild(bar);
 const sh=document.createElement('div');sh.id='sbSheet';
-sh.innerHTML='<div class="bx"><h3><span>サブスク</span><button type="button" id="sbX">×</button></h3><div class="tot"><span>毎月の合計</span><b id="sbTot">¥0</b></div><div class="per"><button type="button" id="sbP">‹</button><span id="sbL"></span><button type="button" id="sbN">›</button></div><div class="hd"><span>使用</span><span>名前</span><span style="text-align:right">金額</span><span style="text-align:center">支払日</span><span></span></div><div id="sbList"></div><button type="button" class="add" id="sbAdd">＋ サブスクを追加</button><div class="ms" id="sbMsg"></div><div class="note">チェック＝今使ってるサブスク。毎月の合計には、チェックがないものも入ってるよ</div></div>';
+sh.innerHTML='<div class="bx"><h3><span>サブスク</span><button type="button" id="sbX">×</button></h3><div class="tot"><span>毎月の合計</span><b id="sbTot">¥0</b></div><div id="sbCut" aria-live="polite"></div><div class="per"><button type="button" id="sbP">‹</button><span id="sbL"></span><button type="button" id="sbN">›</button></div><div class="hd"><span>使用</span><span>名前</span><span style="text-align:right">金額</span><span style="text-align:center">支払日</span><span></span></div><div id="sbList"></div><button type="button" class="add" id="sbAdd">＋ サブスクを追加</button><div class="ms" id="sbMsg"></div><div class="note">チェック＝今使ってるサブスク。解約したら、×で消してね</div></div>';
 document.body.appendChild(sh);try{icons();}catch(_){}
 document.getElementById('bgEx').onclick=()=>document.getElementById('jvAdd').click();
 // チェック＝使っているか（s.use。期間に関係なく残る）。前の「済」のチェック S.subChk はもう使わない
 
+// 合計と、使ってない（チェックなし）ものを解約したら安くなる額
+function tot(){const m=L=>L.reduce((a,s)=>a+(+s.amount||0),0),A=S.subs||[],off=A.filter(s=>!s.use&&+s.amount>0),c=m(off),all=m(A);$('sbTot').textContent=yen(all);
+  $('sbCut').innerHTML=!A.length?'':!A.some(s=>s.use)?'<p>使ってるものにチェックをつけてね</p>':!c?'<p class="ok">使ってないサブスクはないよ</p>'
+    :`<p>未使用${off.length}件を解約で　月<b>${yen(c)}</b>・年<b>${yen(c*12)}</b>安くなる</p>`;}
 let tm=null;const saveSoon=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(typeof save==='function')save($('sbMsg'));},800);};
 function draw(){
   S.subs=S.subs||[];
   const L=S.subs.map((s,i)=>[s,i]).sort((a,b)=>(+a[0].day||99)-(+b[0].day||99));
   $('sbL').textContent=(P<NOWK?'前期 ':P>NOWK?'後期 ':'今期 ')+labelOf(P);
-  $('sbTot').textContent=yen(S.subs.reduce((a,s)=>a+(+s.amount||0),0));
+  tot();
   $('sbList').innerHTML=L.map(([s,i])=>`<div class="rw ${s.use?'use':'off'}"><button type="button" class="ck${s.use?' on':''}" data-k="${i}" aria-pressed="${!!s.use}" aria-label="${esc(s.name||'このサブスク')}を使ってる">${LI('check')}</button><input data-n="${i}" value="${esc(s.name||'')}" placeholder="名前"><input class="a" data-a="${i}" type="number" inputmode="numeric" value="${+s.amount||''}" placeholder="0"><input class="d" data-d="${i}" type="number" inputmode="numeric" value="${s.day||''}" placeholder="日"><button type="button" class="x" data-x="${i}">×</button></div>`).join('')||'<div class="note">まだありません</div>';
   try{icons();}catch(_){}
 }
@@ -7570,7 +7575,7 @@ sh.addEventListener('input',e=>{
   else if((i=t.dataset.a)!==undefined)S.subs[+i].amount=+t.value||0;
   else if((i=t.dataset.d)!==undefined)S.subs[+i].day=+t.value||'';
   else return;
-  $('sbTot').textContent=yen(S.subs.reduce((a,s)=>a+(+s.amount||0),0));saveSoon();
+  tot();saveSoon();
 });
 })();
 </script>
