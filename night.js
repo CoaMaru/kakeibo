@@ -959,14 +959,21 @@ PS.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if
 PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';});
 {const b=document.createElement('button');b.id='nxEp';b.innerHTML=ic('<rect x="6" y="4" width="12" height="17" rx="2.500"/><path d="M9.500 9h5M9.500 13h5M9.500 17h3"/>',17)+'まとめて';b.onclick=()=>{if(st.busy)return;closeE();PS.open();};$('nxEd').before(b);}
 
+/* ===== エンジン音（立ち上げ。音の本体は engine.js、鳴らすしくみは splash.js） ===== */
+const EN=panel('nxEn2','エンジン音'),ENK=[['s','スポーツ'],['n','ノーマル'],['0','なし']],enN=()=>(ENK.find(a=>a[0]===nxEngine.kind())||ENK[0])[1];
+EN.draw=()=>{const k=nxEngine.kind();EN.bd.innerHTML=`<h3>立ち上げのエンジン音</h3><div class="zseg" role="group" aria-label="エンジン音">${ENK.map(([v,l])=>`<button data-e="${v}" class="${k===v?'on':''}" aria-pressed="${k===v}">${l}</button>`).join('')}</div>${k==='0'?'':'<button class="zbtn" data-e="go">音を聞く</button>'}
+  <p class="znt">水平対向4気筒のまわり方をもとに、計算で作った音だよ。この設定は、このスマホだけに効くよ。</p><p class="znt">iPhoneは、画面に触るまで音を出せない決まりがあるよ。立ち上げのメーターを1回タップすると鳴るよ。Androidは、マナーモードでもメディアの音量で鳴ることがあるよ。</p>`;};
+EN.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-e]');if(!b)return;const v=b.dataset.e;if(v!=='go'){lsS('nxEng',v);EN.draw();if(v==='0'){nxEngine.stop(.15);return;}}
+  const k=nxEngine.kind();EN.ms.textContent='';await nxEngine.prep(k);for(let i=0;i<10&&!nxEngine.start(k,0);i++){if(i===9)EN.ms.textContent='音が出せなかったよ。もう一度押してみてね';await new Promise(r=>setTimeout(r,60));}});
+
 /* ===== 入り口：設定のいちばん上 ===== */
 (function(){const bx=document.querySelector('#stSheet .bx');if(!bx)return;const first=bx.querySelector('.acc');
-  [['stAccIn','2人の収入',()=>{let v=0;try{v=+calc(P).inc||+calc(P).income||0;}catch(_){}return v?man1(v):'見る・直す';},{open:()=>press('jvInc')}],['stAccPs','まとめて記録',()=>'貼り付けて入力',PS],['stAccSp','お店',()=>shops().length+'件',SP],['stAccFx','固定費',()=>'¥'+N([...fxL('me'),...fxL('ko')].reduce((a,f)=>a+(+f.amount||0),0)),FX],['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
+  [['stAccIn','2人の収入',()=>{let v=0;try{v=+calc(P).inc||+calc(P).income||0;}catch(_){}return v?man1(v):'見る・直す';},{open:()=>press('jvInc')}],['stAccPs','まとめて記録',()=>'貼り付けて入力',PS],['stAccSp','お店',()=>shops().length+'件',SP],['stAccFx','固定費',()=>'¥'+N([...fxL('me'),...fxL('ko')].reduce((a,f)=>a+(+f.amount||0),0)),FX],['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],['stAccEn','エンジン音',enN,EN],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
     const a=document.createElement('div');a.className='acc';a.id=id;a.innerHTML=`<button type="button" class="ah"><span>${t}</span><span class="sm"></span><span class="ch">${typeof LI==='function'?LI('chevron-right'):'›'}</span></button>`;
     const up=()=>{try{a.querySelector('.sm').textContent=sm();}catch(_){}};up();a._up=up;
     a.querySelector('.ah').onclick=()=>{$('stSheet').classList.remove('on');pn.open();};first?bx.insertBefore(a,first):bx.appendChild(a);});
   try{icons();}catch(_){}
-  const st=$('stSheet');if(st)new MutationObserver(()=>{if(st.classList.contains('on'))bx.querySelectorAll('#stAccIn,#stAccSp,#stAccFx,#stAccSv,#stAccSt,#stAccRv,#stAccNt,#stAccMl').forEach(a=>a._up&&a._up());}).observe(st,{attributes:true,attributeFilter:['class']});
+  const st=$('stSheet');if(st)new MutationObserver(()=>{if(st.classList.contains('on'))bx.querySelectorAll('#stAccIn,#stAccSp,#stAccFx,#stAccSv,#stAccSt,#stAccRv,#stAccNt,#stAccMl,#stAccEn').forEach(a=>a._up&&a._up());}).observe(st,{attributes:true,attributeFilter:['class']});
 })();
 window.nxOpenPanel=n=>({fu:FU,fx:FX,sp:SP,ls:LS,ps:PS,sv:SV,st:ST,rv:RV,nt:NT,ml:ML})[n].open();
 // 開いているあいだに記録が変わったら描きなおす
@@ -1070,7 +1077,7 @@ html body #authGate button:not(.sub){border:1.4px solid transparent!important;bo
 /* 設定：表示窓つきのスイッチを2列に */
 html body #stSheet .bx{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 10px;align-content:start;grid-auto-rows:max-content}html body #stSheet .bx>*{grid-column:1/-1}
 html body #stSheet .bx>h3{order:0;margin-bottom:0!important}html body #stSheet .bx>.acc{margin:0!important;grid-column:span 3;order:5}
-html body #stSheet .bx>#stAccIn{order:1}html body #stSheet .bx>#stAccFx{order:1}html body #stSheet .bx>#stAccSv{order:2}html body #stSheet .bx>#stAccNt{order:3}html body #stSheet .bx>#stAccPs{order:4}html body #stSheet .bx>#stAccRv{order:5}html body #stSheet .bx>#stAccSp{order:6}html body #stSheet .bx>#stAccS{order:7}html body #stSheet .bx>#stAccB{order:8}html body #stSheet .bx>#stAccG{order:9}html body #stSheet .bx>#stAccA{order:10}
+html body #stSheet .bx>#stAccIn{order:1}html body #stSheet .bx>#stAccFx{order:1}html body #stSheet .bx>#stAccSv{order:2}html body #stSheet .bx>#stAccNt{order:3}html body #stSheet .bx>#stAccPs{order:4}html body #stSheet .bx>#stAccRv{order:5}html body #stSheet .bx>#stAccSp{order:6}html body #stSheet .bx>#stAccS{order:7}html body #stSheet .bx>#stAccB{order:8}html body #stSheet .bx>#stAccG{order:9}html body #stSheet .bx>#stAccEn{order:9}html body #stSheet .bx>#stAccA{order:10}
 html body #stSheet .bx>.acc.on{grid-column:1/-1}
 html body #stSheet .acc:not(.on){border:1.2px solid transparent!important;border-radius:12px!important;background:var(--mK)!important;box-shadow:0 0 0 2px #030207,0 4px 9px rgba(0,0,0,.6)!important;transition:transform .09s}html body #stSheet .acc:not(.on):active{transform:perspective(300px) rotateX(-12deg)}
 html body #stSheet .acc:not(.on)>.ah{flex-wrap:wrap;gap:7px 7px!important;padding:10px 11px 15px!important;font-size:14.5px!important;letter-spacing:0!important;white-space:nowrap}
@@ -1156,5 +1163,5 @@ html body .sheet{padding-bottom:calc(20px + env(safe-area-inset-bottom))!importa
 html body :is(.nxP,#nxY,#sbSheet,#inSheet,#stSheet,#exSheet) button:active{filter:brightness(1.25)}`;document.head.appendChild(c);}
 // 設定のスイッチにつけるアイコン
 {const I={In:'<circle cx="9" cy="8" r="3.500"/><path d="M3 19c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5a3.500 3.500 0 0 1 0 6.500M17.500 14c2.200.7 3.500 2.500 3.500 5"/>',Fx:'<rect x="4" y="5" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3v4M15.500 3v4M8 14h4"/>',Sv:'<path d="M5.500 3.500l6.500 9 6.500-9M12 12.500v8.500M6.500 13.500h11M6.500 17.300h11"/>',Nt:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',Ps:'<rect x="6" y="4" width="12" height="17" rx="2.500"/><path d="M9.500 9h5M9.500 13h5M9.500 17h3"/>',Sp:'<path d="M4 9l1.500-5h13L20 9M5 11v9h14v-9M4 9a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0A2.700 2.700 0 0 0 20 9M10 20v-5h4v5"/>',Rv:'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',B:'<path d="M4 9h16v4H4zM5.500 13v7h13v-7M12 9v11M12 9c-5 0-5-5-2.500-5S12 9 12 9c0 0 0-5 2.500-5S17 9 12 9"/>',G:'<path d="M5 20V5.500A1.500 1.500 0 0 1 6.500 4h6A1.500 1.500 0 0 1 14 5.500V20M4 20h11M7.500 7.500h4v3h-4zM14 12h2v5a1.500 1.500 0 0 0 3 0V9l-3-3"/>',S:'<path d="M5 5h14v11h-8l-4 4v-4H5zM9 10.500h.01M12 10.500h.01M15 10.500h.01"/>',A:'<circle cx="12" cy="8" r="3.700"/><path d="M5 20c0-3.900 3-6 7-6s7 2.100 7 6"/>'};
-for(const k in I){const h=document.querySelector('#stAcc'+k+'>.ah');if(h)h.insertAdjacentHTML('afterbegin',ic(I[k],19));}}
+I.En='<path d="M4 10v5h2.500l2 3H15l2-2v-2h2v2h2V9h-2v2h-2l-2.500-3H8.500l-2 2H4M10 8V5M7.500 5h5"/>';for(const k in I){const h=document.querySelector('#stAcc'+k+'>.ah');if(h)h.insertAdjacentHTML('afterbegin',ic(I[k],19));}}
 })();
