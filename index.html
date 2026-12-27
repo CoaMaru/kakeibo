@@ -1098,17 +1098,24 @@ document.addEventListener('click',e=>{
 
 // 近未来セレクト
 function selLabel(s){const o=s.options[s.selectedIndex];return o?o.text:'';}
+function pickName(s){const l=s.id&&document.querySelector('label[for="'+s.id+'"]');return (s.getAttribute('aria-label')||(l?(l.firstElementChild||l).textContent:'')||'').trim();}
+// ラベルを押しても、アプリの選ぶ画面が開く
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('label[for]'),s=l&&document.getElementById(l.htmlFor);if(s&&s._btn&&s._btn.isConnected){e.preventDefault();s._btn.click();}});
+// アプリの「確認」の窓。OKなら true
+window.nxAsk=(msg,ok='OK',one)=>new Promise(res=>{const ov=document.createElement('div');ov.className='sheetov askov';ov.innerHTML=`<div class="sheet" role="alertdialog" aria-modal="true" aria-label="${esc(msg)}"><div class="sbar"></div><div class="askt">${esc(msg)}</div><div class="btns">${one?'':'<button class="btn sub" data-r="">やめる</button>'}<button class="btn grad" data-r="1">${esc(ok)}</button></div></div>`;document.body.appendChild(ov);requestAnimationFrame(()=>ov.classList.add('on'));
+  ov.addEventListener('click',e=>{const b=e.target.closest('button');if(!b&&e.target.closest('.sheet'))return;if(!ov.classList.contains('on'))return;ov.classList.remove('on');setTimeout(()=>ov.remove(),200);res(!!(b&&b.dataset.r));});});
 function enhanceSel(s){if(s.dataset.fx)return;s.dataset.fx='1';const b=document.createElement('button');b.type='button';b.className='selbtn '+(s.className||'');const st=s.getAttribute('style');if(st)b.setAttribute('style',st);
   b.innerHTML='<span class="sv"></span><i class="sch"></i>';b._sel=s;s._btn=b;s.after(b);s.classList.add('selhid');syncSel(s);
   b.addEventListener('click',e=>{e.preventDefault();openSheet(s);});}
-function syncSel(s){if(s._btn){const v=s._btn.querySelector('.sv'),t=selLabel(s)||'選択';if(v.textContent!==t)v.textContent=t;s._btn.classList.toggle('ph',!s.value);}}
+function syncSel(s){if(s._btn){const v=s._btn.querySelector('.sv'),t=selLabel(s)||'選択';if(v.textContent!==t)v.textContent=t;s._btn.classList.toggle('ph',!s.value);const n=pickName(s),a=(n?n+'、':'')+t+'。押すと選べるよ';if(s._btn.getAttribute('aria-label')!==a)s._btn.setAttribute('aria-label',a);}}
 function dLabel(i){const v=i.value;if(!v)return '';if(i.type==='month'){const [y,m]=v.split('-').map(Number);return `${y}年${m}月`;}const d=new Date(v+'T00:00');if(isNaN(d))return v;return `${d.getFullYear()!==todayD.getFullYear()?d.getFullYear()+'年':''}${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`;}
 function enhanceDate(i){if(i.dataset.fx)return;i.dataset.fx='1';const b=document.createElement('button');b.type='button';b.className='selbtn datebtn '+(i.className||'');const st=i.getAttribute('style');if(st)b.setAttribute('style',st);
   b.innerHTML='<span class="sv"></span><i class="sch scal"></i>';b._sel=i;i._btn=b;i.after(b);i.classList.add('selhid');syncDate(i);
   b.addEventListener('click',e=>{e.preventDefault();openDateSheet(i);});}
-function syncDate(i){if(i._btn){const v=i._btn.querySelector('.sv'),t=dLabel(i)||(i.type==='month'?'年月を選ぶ':'日付を選ぶ');if(v.textContent!==t)v.textContent=t;i._btn.classList.toggle('ph',!i.value);}}
+function syncDate(i){if(i._btn){const v=i._btn.querySelector('.sv'),t=(i.type==='date'&&i.value&&i.closest('.nxP .pg,.nxP .g2')?dLabel(i).replace('月','/').replace('日（','（'):dLabel(i))||(i.type==='month'?'年月を選ぶ':'日付を選ぶ');if(v.textContent!==t)v.textContent=t;i._btn.classList.toggle('ph',!i.value);const a=(pickName(i)||'日付')+'、'+t+'。押すとカレンダーが開くよ';if(i._btn.getAttribute('aria-label')!==a)i._btn.setAttribute('aria-label',a);}}
 function setVal(i,v){i.value=v;(i.type==='month'||i.type==='date')?syncDate(i):syncSel(i);i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));}
 function openDateSheet(i){
+  if(document.querySelector('.sheetov.on'))return;const must=i.id==='nxEdt'||i.closest('.nxP'); // 日付がいる欄には「消す」を出さない
   const ov=document.createElement('div');ov.className='sheetov';document.body.appendChild(ov);
   const cur=i.value?(i.type==='month'?new Date(i.value+'-01T00:00'):new Date(i.value+'T00:00')):new Date(todayD);
   let y=cur.getFullYear(),m=cur.getMonth();
@@ -1122,7 +1129,7 @@ function openDateSheet(i){
       for(let d=1;d<=last;d++){const v=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const dow=(first+d-1)%7;cells+=`<button class="dcell${v===i.value?' sel':''}${v===todayStr?' t':''}${dow===0?' sun':dow===6?' sat':''}" data-pick="${v}">${d}</button>`;}
       body=`<div class="calhd"><button class="mini" data-dm="-1">‹</button><b>${y}年${m+1}月</b><button class="mini" data-dm="1">›</button></div><div class="dgrid">${['日','月','火','水','木','金','土'].map((w,k)=>`<span class="cw${k===0?' sun':k===6?' sat':''}">${w}</span>`).join('')}${cells}</div>`;
     }
-    ov.innerHTML=`<div class="sheet"><div class="sbar"></div><div class="dsel">${i.value?dLabel(i):'未選択'}</div>${body}<div class="btns"><button class="btn sub" data-dclr="1">消す</button><button class="btn grad" data-dtoday="1">${i.type==='month'?'今月':'今日'}</button></div></div>`;
+    ov.innerHTML=`<div class="sheet"><div class="sbar"></div><div class="dsel">${i.value?dLabel(i):'未選択'}</div>${body}<div class="btns">${must?'<button class="btn sub" data-dx="1">閉じる</button>':'<button class="btn sub" data-dclr="1">消す</button>'}<button class="btn grad" data-dtoday="1">${i.type==='month'?'今月':'今日'}</button></div></div>`;
   };
   draw();requestAnimationFrame(()=>ov.classList.add('on'));
   ov.addEventListener('click',e=>{const t=e.target.closest('button');
@@ -1130,16 +1137,18 @@ function openDateSheet(i){
     if(t.dataset.dm){m+=+t.dataset.dm;if(m<0){m=11;y--;}if(m>11){m=0;y++;}draw();return;}
     if(t.dataset.dy){y+=+t.dataset.dy;draw();return;}
     if(t.dataset.pick){setVal(i,t.dataset.pick);close();return;}
+    if(t.dataset.dx){close();return;}
     if(t.dataset.dclr){setVal(i,'');close();return;}
     if(t.dataset.dtoday){setVal(i,i.type==='month'?todayStr.slice(0,7):todayStr);close();return;}});
 }
 function syncSels(){document.querySelectorAll('select').forEach(s=>{if(!s.dataset.fx)enhanceSel(s);else syncSel(s);});
   document.querySelectorAll('input[type=date],input[type=month]').forEach(i=>{if(!i.dataset.fx)enhanceDate(i);else syncDate(i);});document.querySelectorAll('.selbtn').forEach(b=>{if(!b._sel||!b._sel.isConnected)b.remove();});}
 function openSheet(s){
+  if(document.querySelector('.sheetov.on'))return;const dy=[...s.options].filter(o=>/^\d+日?$/.test(o.text)).length>27,nm=pickName(s);
   const ov=document.createElement('div');ov.className='sheetov';
   let html='';const opt=o=>`<button class="sopt${o.value===s.value?' on':''}" data-v="${esc(o.value)}"><i class="sdot"></i><span>${esc(o.text)}</span></button>`;
   [...s.children].forEach(c=>{if(c.tagName==='OPTGROUP'){const l=c.label;html+=`<div class="sgh">${l==='MARU'?otag('マル'):l==='KOKOA'?otag('心愛'):esc(l)}</div>`+[...c.children].map(opt).join('');}else html+=opt(c);});
-  ov.innerHTML=`<div class="sheet"><div class="sbar"></div><div class="slist">${html}</div></div>`;document.body.appendChild(ov);
+  ov.innerHTML=`<div class="sheet"><div class="sbar"></div>${nm?`<div class="askt sm">${esc(nm)}</div>`:''}<div class="slist${dy?' days':''}">${html}</div></div>`;document.body.appendChild(ov);
   requestAnimationFrame(()=>ov.classList.add('on'));
   const close=()=>{ov.classList.remove('on');setTimeout(()=>ov.remove(),200);};
   ov.addEventListener('click',e=>{const b=e.target.closest('.sopt');if(b){s.value=b.dataset.v;syncSel(s);s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));close();return;}if(!e.target.closest('.sheet'))close();});
@@ -6144,11 +6153,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.48.1';
+const VER='1.49.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.49.0',d:'2026-12-27',t:['選ぶ欄・カレンダー・「消す？」の確認を、ぜんぶアプリ専用の画面に','「まとめて記録」と、記録の「直す」で「だれの分」を選べるように（MARU・KOKOA・2人）']},
   {v:'1.48.1',d:'2026-12-27',t:['「まとめて記録」で、車の名前を「PASSO」「パッソ」のどちらで書いても読めるように']},
   {v:'1.48.0',d:'2026-12-27',t:['ホームと立ち上げの文字を、一段細く','数字の書体が場所によってばらばらだったのを直した','ホームの下の部分を、1日あたり・次の支払い・ガソリンだけにして大きく。給料日までは期間の横に','3連メーターを、INCOME（2人の収入）・LIVING（生活費）・UNPAID（未払い）に。貯金は設定から']},
   {v:'1.47.1',d:'2026-12-27',t:['立ち上げのメインメーターの中のロゴと、3連メーターの下の文字をなくした','ホームの3連メーターの中に、LIVING（生活費）・UNPAID（未払い）・SAVED（貯金）の文字と、0・50・100の数字を','お知らせが引っこんだあと、画面の上に端っこが残るのを直した']},
@@ -7544,7 +7554,7 @@ sh.addEventListener('click',e=>{
   if(e.target.closest('#sbP')||e.target.closest('#sbN')){P=shiftKey(P,e.target.closest('#sbP')?-1:1);try{renderSettings();}catch(_){}render();draw();return;}
   if(e.target.closest('#sbAdd')){S.subs.push({name:'',amount:0,day:'',who:'自分'});draw();saveSoon();const n=sh.querySelectorAll('[data-n]');n[n.length-1]&&n[n.length-1].focus();return;}
   if(k){const s=S.subs[+k.dataset.k],c=ck();if(c[sk(s)])delete c[sk(s)];else c[sk(s)]=Date.now();draw();saveSoon();}
-  if(x){const s=S.subs[+x.dataset.x];if(confirm((s.name||'この行')+' を消しますか？')){S.subs.splice(+x.dataset.x,1);draw();saveSoon();}}
+  if(x){const s=S.subs[+x.dataset.x];nxAsk('「'+(s.name||'この行')+'」を消す？','消す').then(ok=>{const i=S.subs.indexOf(s);if(!ok||i<0)return;S.subs.splice(i,1);draw();saveSoon();});}
 });
 sh.addEventListener('input',e=>{
   const t=e.target;let i;
@@ -7628,7 +7638,7 @@ const total=()=>rows.reduce((a,r)=>a+num(r.a),0);
 const sync=()=>{if(!split)return;amt.value=total()||'';amt.dispatchEvent(new Event('input',{bubbles:true}));};
 function drawRows(){
   document.getElementById('spRows').innerHTML=rows.map((r,i)=>`<div class="sr"><select data-c="${i}">${catOpts(r.c)}</select><input data-a="${i}" value="${r.a||''}" placeholder="¥0"><button type="button" data-x="${i}">×</button></div>`).join('');
-  document.querySelectorAll('#spRows input').forEach(mk);document.querySelectorAll('#spRows select').forEach(x=>{x.dataset.fx='1';});
+  document.querySelectorAll('#spRows input').forEach(mk);
 }
 function setSplit(on){
   split=on;document.getElementById('spBox').style.display=on?'block':'none';
@@ -7775,7 +7785,7 @@ sh.addEventListener('click',e=>{
     const dt=$('inBD').value||todayStr,k=keyOf(dt);if(isLocked(k)){note('確定済みの期間です');return;}
     S.extraIncome=S.extraIncome||{};(S.extraIncome[k]=S.extraIncome[k]||[]).push({label:'賞与',kind:'bonus',amount:a,who,date:dt,to:'',ts:dt===todayStr?Date.now():new Date(dt+'T12:00').getTime()});
     $('inBA').value='';if(k!==P){P=k;try{renderSettings();}catch(_){}}done();return;}
-  const d=t.closest('[data-d]');if(d&&confirm('この賞与を消しますか？')){(S.extraIncome[P]||[]).splice(+d.dataset.d,1);done();}
+  const d=t.closest('[data-d]');if(d){const A=S.extraIncome[P]||[],o=A[+d.dataset.d];nxAsk('この賞与を消す？','消す').then(ok=>{const i=A.indexOf(o);if(!ok||i<0)return;A.splice(i,1);done();});}
 });
 })();
 </script>
@@ -7919,7 +7929,7 @@ sh.addEventListener('click',e=>{
     if(isLocked(k)){note('確定済みの期間です');return;}
     S.extraIncome=S.extraIncome||{};(S.extraIncome[k]=S.extraIncome[k]||[]).push({label:'賞与',kind:'bonus',amount:a,who,date:dt,to:'',ts:new Date(dt+'T12:00').getTime()});
     $('stA').value='';done();note('追加しました');return;}
-  const dl=t.closest('[data-d]');if(dl&&confirm('この賞与を消しますか？')){const [k,i]=dl.dataset.d.split(':');(S.extraIncome[k]||[]).splice(+i,1);done();}
+  const dl=t.closest('[data-d]');if(dl){const [k,n]=dl.dataset.d.split(':'),A=S.extraIncome[k]||[],o=A[+n];nxAsk('この賞与を消す？','消す').then(ok=>{const i=A.indexOf(o);if(!ok||i<0)return;A.splice(i,1);done();});}
 });
 })();
 </script>
@@ -8257,7 +8267,7 @@ const fill=()=>{const u=who();const m=u&&u.email?u.email:'ログインしてい�
 const place=()=>{if(bx.lastElementChild!==a)bx.appendChild(a);fill();try{icons();}catch(_){}};
 a.querySelector('#stAcOut').onclick=()=>{
   if(!who()){const g=document.getElementById('authGate');if(g){document.getElementById('stSheet').classList.remove('on');g.classList.add('on');}return;}
-  if(confirm('ログアウトしますか？'))firebase.auth().signOut().then(()=>location.reload()).catch(()=>alert('ログアウトできませんでした。電波を確認してもう一度試してください。'));
+  nxAsk('ログアウトする？','ログアウト').then(ok=>{if(ok)firebase.auth().signOut().then(()=>location.reload()).catch(()=>nxAsk('ログアウトできなかったよ。電波を確認して、もう一度ためしてね','OK',1));});
 };
 const b=document.getElementById('bgSt');if(b)b.addEventListener('click',()=>setTimeout(place,0));
 place();setTimeout(place,1500);

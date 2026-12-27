@@ -260,7 +260,7 @@
     set.appendChild(c);
     const msg = t => document.getElementById('kmMsg').textContent = t;
     try { const u = firebase.auth().currentUser; if (u) document.getElementById('kmWho').textContent = 'ログイン中：' + u.email; } catch(e) {}
-    document.getElementById('kmLogout').onclick = () => { if (confirm('ログアウトしますか？')) firebase.auth().signOut(); };
+    document.getElementById('kmLogout').onclick = async () => { if (await nxAsk('ログアウトする？', 'ログアウト')) firebase.auth().signOut(); };
     // 書き出し：取り込みと同じ形のJSONファイルにする
     document.getElementById('kmExport').onclick = async () => {
       try {
@@ -298,7 +298,7 @@
       if (!f) return;
       try {
         const data = JSON.parse(await f.text());
-        if (!confirm('現在のデータを上書きして取り込みますか？')) return;
+        if (!await nxAsk('今のデータに上書きして取り込む？', '取り込む')) return;
         const db = await init(); const fs = db._fs;
         msg('取り込み中…');
         const batch = fs.batch();
