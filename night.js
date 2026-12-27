@@ -127,7 +127,7 @@ function fuelOf(w){const D=FT[w],C=(S.fuel||{})[w]||{},dn=d=>Math.round(new Date
   const F=(EXP||[]).filter(e=>e&&e.date&&e.category==='ガソリン'&&(e.car==='ko'?'ko':'me')===w&&dn(e.date)<=td).sort((a,b)=>a.date.localeCompare(b.date)||(+a.ts||0)-(+b.ts||0));
   const O=F.filter(e=>+e.odo>0&&+e.liters>0);let he=0,hd=0;if(O.length>1){const a=O[0],b=O[O.length-1],km=b.odo-a.odo,li=O.slice(1).reduce((x,e)=>x+ +e.liters,0),dd=dn(b.date)-dn(a.date);if(km>0){he=km/li;if(dd>=3)hd=km/dd;}}
   let fx=0;try{fx=window.fxGasEff&&fxGasEff(w)||0;}catch(_){}
-  const ce=+(S.carEff||{})[w]||0,ok=v=>v>3&&v<60?v:0,eff=ce||ok(fx)||ok(he)||D.eff,day=+C.day>0?+C.day:hd>0&&hd<500?hd:20,tank=+C.tank>0?+C.tank:D.tank,per=day/eff,rsv=tank*.06; // rsv＝車の「あと何km」に入らない分（2026-12-27のGR86の実測：残り88kmで3目盛り→28.09L→397kmで10目盛り）
+  const ce=+(S.carEff||{})[w]||0,[elo,ehi]=(window.GASOK||{})[w]||[3,60],ok=v=>v>=elo&&v<=ehi?v:0,eff=ce||ok(fx)||ok(he)||D.eff,day=+C.day>0?+C.day:hd>0&&hd<500?hd:20,tank=+C.tank>0?+C.tank:D.tank,per=day/eff,rsv=tank*.06; // rsv＝車の「あと何km」に入らない分（2026-12-27のGR86の実測：残り88kmで3目盛り→28.09L→397kmで10目盛り）
   const pp=F.filter(e=>+e.liters>0&&+e.amount>0).slice(-3),ppl=pp.length?pp.reduce((a,e)=>a+e.amount/e.liters,0)/pp.length:D.ppl;
   let lv=null,d=0,E=F;if(C.at&&C.lv!=null){lv=+C.lv;d=dn(C.at);E=F.filter(e=>e.date>C.at||e.date===C.at&&(+e.ts||0)>(+C.ts||0));}else E=F.filter(e=>td-dn(e.date)<=120);
   for(const e of E){const x=dn(e.date),L=+e.liters>0?+e.liters:(+e.amount||0)/ppl,rg=num(e.range);lv=rg>=0?rg/eff+rsv:lv==null?tank*.15:Math.max(0,lv-per*(x-d));lv=Math.min(tank,lv+L);d=x;}

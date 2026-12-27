@@ -5980,15 +5980,16 @@ upd();
 const GAS='ガソリン';
 const cOf=e=>window.carOf?carOf(e):(e.car==='ko'?'ko':'me');
 // 給油前の航続可能距離 → その時タンクに残っていた量（km ÷ 燃費）で補正して燃費を出す
+const GASOK=window.GASOK={me:[6,16],ko:[10,27]}; // 燃費としてありえる範囲（km/L）
 window.fxGasEff=w=>{try{
   const F=EXP.filter(e=>e.category===GAS&&cOf(e)===w&&+e.liters>0).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||((+a.ts||0)-(+b.ts||0)));
   const R=F.map((e,i)=>({e,i})).filter(x=>+x.e.odo>0&&x.e.range!=null&&x.e.range!==''&&+x.e.range>=0);
   if(R.length<2)return null;
-  const a=R[0],b=R[R.length-1];const dist=+b.e.odo-+a.e.odo;if(!(dist>0))return null;
-  const mid=F.slice(a.i,b.i).reduce((s,e)=>s+(+e.liters||0),0); // 最初の給油〜最後の給油の前までに入れた量
-  let eff=dist/Math.max(1,mid);
-  for(let k=0;k<8;k++){const used=mid+(+a.e.range-+b.e.range)/eff;if(!(used>0))return null;eff=dist/used;}
-  return eff>3&&eff<60?eff:null;}catch(e){return null;}};
+  // 給油ごとに区切って燃費を出し、ありえない数字（給油の入れ忘れなど）は捨てて、最近5回のまん中の値を使う
+  const [lo,hi]=GASOK[w]||GASOK.me,A=[];
+  for(let n=1;n<R.length;n++){const a=R[n-1],b=R[n],dist=+b.e.odo-+a.e.odo,mid=F.slice(a.i,b.i).reduce((s,e)=>s+(+e.liters||0),0);if(!(dist>=30)||!(mid>0))continue;
+    const eff=(dist-(+a.e.range||0)+(+b.e.range||0))/mid;if(eff>=lo&&eff<=hi)A.push(eff);} // 使った量＝入れた量＋(前の残り−後の残り)÷燃費 を、燃費について解いた形
+  if(!A.length)return null;const L=A.slice(-5).sort((p,q)=>p-q),m=L.length>>1;return L.length%2?L[m]:(L[m-1]+L[m])/2;}catch(e){return null;}};
 // 給油の入力欄に「給油前の航続可能距離」
 const odo=document.getElementById('gOdo');
 if(odo&&!document.getElementById('gRange')){const g=odo.closest('.grid2')||odo.parentElement;
@@ -6143,11 +6144,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.46.1';
+const VER='1.46.2';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.46.2',d:'2026-12-27',t:['ガソリンの「あと何km」が大きく出すぎるのを直した（給油の入れ忘れがあっても、燃費がおかしくならないように）']},
   {v:'1.46.1',d:'2026-12-27',t:['「まとめて記録」の確認画面に、ガソリンの給油量・メーター・給油前の残りも出るように。その場で直せるよ']},
   {v:'1.46.0',d:'2026-12-27',t:['出費の入力で「ガソリン」を選ぶと、給油量・メーター・給油前の残り（あと何km）も入れられるように','記録した給油の「直す」にも、給油前の残りを追加','出費の入力画面を、ホームのメーターとおそろいの金属デザインに。閉じる・まとめて・くわしくは下に','設定・サブスク・収入・使ったお金など、全部の画面のデザインをおそろいに','ボタンをGR86の運転席と同じ、銀のスイッチに。出費と記録はスタートボタンに']},
   {v:'1.45.1',d:'2026-12-27',t:['ホームのメーターを全部、金属のふちと黒い文字盤の、本物の後付けメーターみたいなデザインに。メインは少し小さくして、メーターの間をあけた','メインのメーターに「BALANCE」の文字と、残りが収入の何％かの表示を追加','「給料日まで・1日あたり・2人の収入」と「次の支払い」を、車の情報ディスプレイみたいな見た目に','ガソリンの走れる距離の計算を、本物のGR86のメーターに近づけた','まとめて記録で「残り88km」と書くと、給油前の残りから正しい量を計算','ホームと立ち上げの文字を、車のメーターみたいなスタイリッシュな書体に。説明の文字も見やすい白に','立ち上げを、ホームと同じ6つのメーターが点灯して、針がいっしょにフルまで動く形に。前より短くした（車はなし）']},
