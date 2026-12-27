@@ -2207,7 +2207,7 @@ apply();
 (()=>{
 const GAS='ガソリン';
 const card=$('gasCard');if(!card||$('gSim'))return;
-const CN={me:'MARUの車（GR86）',ko:'KOKOAの車（PASSO）'},RES=5,TANK={me:50,ko:36},DEF={me:{ppl:185,eff:12,full:8000},ko:{ppl:172,eff:18,full:5000}};let fullMode=false;
+const CN={me:'MARUの車（GR86）',ko:'KOKOAの車（PASSO）'},RES=5,TANK={me:50,ko:36},DEF={me:{ppl:178,eff:10.6,full:8000},ko:{ppl:178,eff:15.9,full:5000}};let fullMode=false;
 const LS='kgsim_v1';let mem={};try{mem=JSON.parse(localStorage.getItem(LS)||'{}')||{};}catch(e){mem={};}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(mem));}catch(e){}};
 const r1=(n,d=1)=>(Math.round(n*10**d)/10**d).toLocaleString('ja-JP',{maximumFractionDigits:d});
@@ -6153,11 +6153,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.49.0';
+const VER='1.49.1';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.49.1',d:'2026-12-27',t:['ガソリンの目盛りを、本物のメーターと同じ本数と光り方に（GR86は12本、PASSOは8本）','PASSOの燃費の目安を15.9km/Lに']},
   {v:'1.49.0',d:'2026-12-27',t:['選ぶ欄・カレンダー・「消す？」の確認を、ぜんぶアプリ専用の画面に','「まとめて記録」と、記録の「直す」で「だれの分」を選べるように（MARU・KOKOA・2人）']},
   {v:'1.48.1',d:'2026-12-27',t:['「まとめて記録」で、車の名前を「PASSO」「パッソ」のどちらで書いても読めるように']},
   {v:'1.48.0',d:'2026-12-27',t:['ホームと立ち上げの文字を、一段細く','数字の書体が場所によってばらばらだったのを直した','ホームの下の部分を、1日あたり・次の支払い・ガソリンだけにして大きく。給料日までは期間の横に','3連メーターを、INCOME（2人の収入）・LIVING（生活費）・UNPAID（未払い）に。貯金は設定から']},

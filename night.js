@@ -119,7 +119,12 @@ const FUEL='<path d="M5 20V5a1.500 1.500 0 0 1 1.500-1.500h6A1.500 1.500 0 0 1 1
 /* ---------- ガソリンの残り（車2台） ----------
    基準の残量に、給油した量を足して、1日ごとに「1日に走る距離 ÷ 燃費」だけ減らす。
    S.fuel[w]＝{lv:合わせたときの残量L, at:日付, ts, day:1日に走るkm, tank}。合わせていなければ、いちばん古い給油から計算する */
-const FT={me:{tank:50,eff:10.6,ppl:178},ko:{tank:36,eff:18,ppl:172}},FN=20; // FN＝目盛りの数
+const FT={me:{tank:50,eff:10.6,ppl:178},ko:{tank:36,eff:15.9,ppl:178}},FN={me:12,ko:8}; // FN＝目盛りの数（本物の車と同じ。マルの指定）。タンクはカタログの値（GR86 50L、PASSO M700A 2WD 36L。4WDは38L）
+/* 目盛りを実車のメーターに合わせる。FG＝車に出た「あと何km」と、そのとき光っていた目盛りの割合（2026-12-27の写真。GR86は12個、PASSOは8個） */
+const FG={me:[[88,3/12],[397,10/12]],ko:[[45,1/8],[348,6/8]]};
+function fuPts(w,tank,eff,rsv){const [[a,p],[b,q]]=FG[w],A=a/eff+rsv,B=b/eff+rsv;return B>tank*.97?[[0,0],[tank,1]]:[[0,0],[rsv,Math.max(.01,p-a*(q-p)/(b-a))],[A,p],[B,q],[tank,1]];}
+// 残量L → 目盛りの割合（i=0,o=1）。逆は（i=1,o=0）
+function fuMap(P,v,i,o){for(let n=1;n<P.length;n++)if(v<=P[n][i]||n===P.length-1){const a=P[n-1],b=P[n];return a[o]+(Math.min(v,b[i])-a[i])*(b[o]-a[o])/(b[i]-a[i]);}}
 const fuN=w=>{const n=((S.carNames||{})[w]||'').trim();return w==='ko'?(!n||n==='パッソ'?'PASSO':n):n||'GR86';};
 function fuelOf(w){const D=FT[w],C=(S.fuel||{})[w]||{},dn=d=>Math.round(new Date(d+'T00:00')/864e5),td=dn(todayStr),num=v=>v===''||v==null?NaN:+v;
   const F=(EXP||[]).filter(e=>e&&e.date&&e.category==='ガソリン'&&(e.car==='ko'?'ko':'me')===w&&dn(e.date)<=td).sort((a,b)=>a.date.localeCompare(b.date)||(+a.ts||0)-(+b.ts||0));
@@ -130,13 +135,14 @@ function fuelOf(w){const D=FT[w],C=(S.fuel||{})[w]||{},dn=d=>Math.round(new Date
   let lv=null,d=0,E=F;if(C.at&&C.lv!=null){lv=+C.lv;d=dn(C.at);E=F.filter(e=>e.date>C.at||e.date===C.at&&(+e.ts||0)>(+C.ts||0));}else E=F.filter(e=>td-dn(e.date)<=120);
   for(const e of E){const x=dn(e.date),L=+e.liters>0?+e.liters:(+e.amount||0)/ppl,rg=num(e.range);lv=rg>=0?rg/eff+rsv:lv==null?tank*.15:Math.max(0,lv-per*(x-d));lv=Math.min(tank,lv+L);const af=num(e.after);if(af>0)lv=af/eff+rsv;d=x;} // after＝給油後に車に出た「あと何km」
   if(lv!=null)lv=Math.max(0,lv-per*(td-d));
-  return {lv,tank,eff,day,per,ppl,seg:lv==null?-1:lv<=.05?0:Math.min(FN,Math.max(1,Math.ceil(lv/tank*FN-.001))),km:lv==null?0:Math.floor(Math.max(0,lv-rsv)*eff+.05),last:F[F.length-1]||null,
+  const pts=fuPts(w,tank,eff,rsv);
+  return {lv,tank,eff,day,per,ppl,pts,fn:FN[w],seg:lv==null?-1:lv<=.05?0:Math.min(FN[w],Math.max(1,Math.ceil(fuMap(pts,lv,0,1)*FN[w]-.02))),km:lv==null?0:Math.floor(Math.max(0,lv-rsv)*eff+.05),last:F[F.length-1]||null,
     es:ce?'自分で入力':ok(fx)||ok(he)?'給油の記録から':'目安',ds:+C.day>0?(+C.cm>0?'通勤から計算':'自分で入力'):hd>0&&hd<500?'給油の記録から':'目安'};}
-const fuCol=n=>n<=2?'#ff6b6b':n<=4?'#ffb35c':'#fff';
-function fuBar(n,W){const c=fuCol(n),g=(W-3)/(FN-1),H=17;let o='';for(let i=0;i<FN;i++){const x=1.5+g*i,on=i<n,big=i===0||i===FN-1;o+=`<path d="M${x.toFixed(1)} ${big?0:3}V${H}" stroke="${on?c:i<2?'#c9707f':'#9a93b8'}" stroke-width="${on?3.6:1.6}"/>`;}
+const fuCol=n=>n<=1?'#ff6b6b':n<=2?'#ffb35c':'#fff';
+function fuBar(n,W,F){const c=fuCol(n),lw=F>10?5:7,g=(W-lw)/(F-1),H=17;let o='';for(let i=0;i<F;i++){const x=lw/2+g*i,on=i<n,big=i===0||i===F-1;o+=`<path d="M${x.toFixed(1)} ${big?0:3}V${H}" stroke="${on?c:i<1?'#c9707f':'#9a93b8'}" stroke-width="${on?lw:1.8}"/>`;}
   return o+`<path d="M0 ${H+3.5}H${W}M.7 ${H+3.5}v3M${W/2} ${H+3.5}v3M${W-.7} ${H+3.5}v3" stroke="#d3b8ff" stroke-width="1.6" fill="none"/>`;}
-function fuBox(w){const f=fuelOf(w),n=f.seg,low=n>=0&&n<=2,W=128;$('nxF'+w).innerHTML=`<span class="f1"><b>${E(fuN(w))}</b><span class="nxN fk"${low?' style="color:#ff7a8e"':''}>${n<0?'<i style="color:#c3a6ff">残りを設定</i>':f.km+'<i>km</i>'}</span></span><span class="fb"><i>E</i><svg viewBox="0 0 ${W} 22" width="${W}" height="22" aria-hidden="true">${fuBar(n,W)}</svg><i>F</i></span>`;
-  $('nxF'+w).setAttribute('aria-label',fuN(w)+'のガソリン。'+(n<0?'まだ残りがわからないよ':FN+'目盛りのうち'+n+'。あと約'+f.km+'キロ'));}
+function fuBox(w){const f=fuelOf(w),n=f.seg,low=n>=0&&n<=1,W=128;$('nxF'+w).innerHTML=`<span class="f1"><b>${E(fuN(w))}</b><span class="nxN fk"${low?' style="color:#ff7a8e"':''}>${n<0?'<i style="color:#c3a6ff">残りを設定</i>':f.km+'<i>km</i>'}</span></span><span class="fb"><i>E</i><svg viewBox="0 0 ${W} 22" width="${W}" height="22" aria-hidden="true">${fuBar(n,W,f.fn)}</svg><i>F</i></span>`;
+  $('nxF'+w).setAttribute('aria-label',fuN(w)+'のガソリン。'+(n<0?'まだ残りがわからないよ':f.fn+'目盛りのうち'+n+'。あと約'+f.km+'キロ'));}
 
 /* ---------- ホーム ---------- */
 const home=document.createElement('div');home.id='nx';
@@ -778,10 +784,10 @@ FU.draw=()=>{const w=fuW,C0=(S.fuel||{})[w]||{},f=fuelOf(w),n=f.seg,c=fuCol(n),r
   let bd=0,us=0;try{const g=(calc(NOWK).gasBy||{})[w]||{};bd=+g.b||0;us=+g.used||0;}catch(_){}
   FU.bd.innerHTML=`<div class="tb" role="group" aria-label="車">${['me','ko'].map(k=>`<button data-u="${k}" class="${k===w?'on':''}" aria-pressed="${k===w}">${E(fuN(k))}</button>`).join('')}</div>
   <div class="zcd"><div class="zsm">いまの残り（目安）</div><div class="zbig">${n<0?'まだわからないよ':'約'+f.km+'<span style="font-size:.55em">km 走れる</span>'}</div>
-  <div class="sg"><span>E</span><div class="sb" role="group" aria-label="残りを合わせる">${Array.from({length:FN/2},(_,i)=>`<button data-g="${i*2+2}" aria-label="${i*10+10}%くらいに合わせる">${[0,1].map(k=>`<i style="${i*2+k<n?'background:'+c:''}"></i>`).join('')}</button>`).join('')}</div><span>F</span></div>
+  <div class="sg"><span>E</span><div class="sb" role="group" aria-label="残りを合わせる">${Array.from({length:f.fn},(_,i)=>`<button data-g="${i+1}" aria-label="${i+1}目盛りに合わせる"><i style="width:${f.fn>10?8:12}px;${i<n?'background:'+c:''}"></i></button>`).join('')}</div><span>F</span></div>
   <p class="znt" style="margin-top:4px">本物のメーターとちがうときは、目盛りを押すか、車に出ている「あと何km」を入れると合わせられるよ。</p>
   <div class="fl" style="border-bottom:0"><label for="fuN0">車の「あと何km」に合わせる</label><input id="fuN0" data-fx="1" data-k="now" inputmode="numeric" autocomplete="off" placeholder="—" value=""><span>km</span></div>
-  ${n<0?'':`<div class="g3"><div><div class="zsm">残りの量</div><b>約${r1(f.lv)}L</b></div><div><div class="zsm">なくなるまで</div><b>約${left}日</b></div><div><div class="zsm">1日に減る量</div><b>約${r1(f.per)}L</b></div><div><div class="zsm">1目盛り減るのは</div><b>約${r1(f.tank/FN/Math.max(.01,f.per))}日</b></div></div>`}</div>
+  ${n<0?'':`<div class="g3"><div><div class="zsm">残りの量</div><b>約${r1(f.lv)}L</b></div><div><div class="zsm">なくなるまで</div><b>約${left}日</b></div><div><div class="zsm">1日に減る量</div><b>約${r1(f.per)}L</b></div><div><div class="zsm">1目盛り減るのは</div><b>約${r1((fuMap(f.pts,.7,1,0)-fuMap(f.pts,.3,1,0))/(.4*f.fn)/Math.max(.01,f.per))}日</b></div></div>`}</div>
   <button class="zbtn" data-u="add">給油を記録する</button>
   <p class="znt">${f.last?`前の給油　${md2(f.last.date)}　¥${N(f.last.amount)}${+f.last.liters>0?'　'+E(f.last.liters)+'L':'（量は金額から計算）'}`:'給油を記録すると、その分だけ増えるよ。'}</p>
   <h3>計算に使う数字</h3><div class="zcd" style="padding:4px 14px"><div class="fl"><label for="fuD">1日に走る距離<small>${f.ds}</small></label><input id="fuD" data-fx="1" data-k="day" inputmode="decimal" autocomplete="off" value="${r1(f.day).replace(/,/g,'')}"><span>km</span></div><div class="fl"><label for="fuC">会社まで（片道）<small>往復して計算するよ</small></label><input id="fuC" data-fx="1" data-k="cm" inputmode="decimal" autocomplete="off" placeholder="—" value="${+(C0.cm)||''}"><span>km</span></div><div class="fl"><label for="fuV">1週間に出勤する日</label><input id="fuV" data-fx="1" data-k="wd" inputmode="numeric" autocomplete="off" placeholder="5" value="${+(C0.wd)||''}"><span>日</span></div><div class="fl"><label for="fuE">燃費<small>${f.es}</small></label><input id="fuE" data-fx="1" data-k="eff" inputmode="decimal" autocomplete="off" value="${r1(f.eff)}"><span>km/L</span></div><div class="fl"><label for="fuT">タンクの大きさ</label><input id="fuT" data-fx="1" data-k="tank" inputmode="decimal" autocomplete="off" value="${r1(f.tank)}"><span>L</span></div></div>
@@ -790,7 +796,7 @@ FU.draw=()=>{const w=fuW,C0=(S.fuel||{})[w]||{},f=fuelOf(w),n=f.seg,c=fuCol(n),r
 const fuSet=(w,o)=>{S.fuel=S.fuel||{};S.fuel[w]=Object.assign({},S.fuel[w],o);};
 const fuKeep=async m=>{fuBusy=true;const y=FU.bd.scrollTop;try{render();}catch(_){}FU.draw();FU.bd.scrollTop=y;data();await keep(FU,m);data();fuBusy=false;};
 FU.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-u],[data-g]');if(!b||fuBusy)return;const a=b.dataset.u;FU.ms.textContent='';
-  if(b.dataset.g){const f=fuelOf(fuW),g=+b.dataset.g,k=g===2&&f.seg>=0&&f.seg<=2?0:g;fuSet(fuW,{lv:Math.round((k?(k-.02)/FN*f.tank:0)*100)/100,at:todayStr,ts:Date.now()});await fuKeep(k===FN?'満タンに合わせたよ':k===FN/2?'半分に合わせたよ':k?'残りを'+k/FN*100+'%に合わせたよ':'残りを空に合わせたよ');return;}
+  if(b.dataset.g){const f=fuelOf(fuW),g=+b.dataset.g,F=f.fn,k=g===1&&f.seg>=0&&f.seg<=1?0:g;fuSet(fuW,{lv:Math.round((k?fuMap(f.pts,(k-.03)/F,1,0):0)*100)/100,at:todayStr,ts:Date.now()});await fuKeep(k===F?'満タンに合わせたよ':k?k+'目盛りに合わせたよ':'残りを空に合わせたよ');return;}
   if(a==='me'||a==='ko'){fuW=a;FU.draw();return;}
   if(a==='add'){const w=fuW;FU.el.querySelector('.zx').click();openE();st.cat='ガソリン';st.car=w;drawE();return;}
   if(a==='old'){FU.el.querySelector('.zx').click();try{window.GCAR=fuW;}catch(_){}press('jvGas');}});
