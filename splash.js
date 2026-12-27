@@ -6,8 +6,7 @@ const css=document.createElement('style');css.textContent=`#nxS{position:fixed;i
 .nxCity::before{content:"";position:absolute;inset:0 0 var(--lift,0px);background:url(night.svg) center bottom/100% auto no-repeat}
 @media(min-aspect-ratio:1/2){.nxCity::before{background:linear-gradient(rgba(5,5,12,0) 52%,rgba(5,5,12,.8) calc(100% - 54vw),rgba(5,5,12,.8) calc(100% - 36vw),rgba(5,5,12,0) calc(100% - 30vw)),url(night.svg) center bottom/100% auto no-repeat}}
 .nxCity::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--lift,0px) + 1px);background:#040308}
-.nxSt{position:absolute;left:50%;top:0;width:390px;transform-origin:0 0}
-#nxS img{position:absolute;left:155px;width:80px;height:auto;opacity:0;filter:drop-shadow(0 0 14px rgba(185,140,255,.55))}`;document.head.appendChild(css);
+.nxSt{position:absolute;left:50%;top:0;width:390px;transform-origin:0 0}`;document.head.appendChild(css);
 const safe=document.createElement('div');safe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';document.body.appendChild(safe);
 // 画面の大きさからの位置決め（ホームと立ち上げで同じものを使う）
 window.nxL=function(){
@@ -18,10 +17,10 @@ window.nxL=function(){
 const ez=t=>t<0?0:t>1?1:t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, cl=t=>Math.max(0,Math.min(1,t));
 const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const s=document.createElement('div');s.id='nxS';s.setAttribute('aria-label','こあまる家');
-s.innerHTML='<div class="nxCity"></div><div class="nxSt"><svg width="390" height="560" viewBox="0 0 390 560" aria-hidden="true" style="position:absolute;left:0;opacity:0"></svg><img src="logo-mark.webp" alt="" width="280" height="358"></div>';
+s.innerHTML='<div class="nxCity"></div><div class="nxSt"><svg width="390" height="560" viewBox="0 0 390 560" aria-hidden="true" style="position:absolute;left:0;opacity:0"></svg></div>';
 document.body.appendChild(s);
-const lg=s.querySelector('img'),sv=s.querySelector('svg');
-const place=()=>{const L=window.nxL(),my=L.top+106;s.querySelector('.nxSt').style.transform=`translate(${-195*L.s}px,0) scale(${L.s})`;s.querySelector('.nxCity').style.setProperty('--lift',L.lift*L.s+'px');sv.style.top=L.top+'px';lg.style.top=(my-55)+'px';};
+const sv=s.querySelector('svg');
+const place=()=>{const L=window.nxL();s.querySelector('.nxSt').style.transform=`translate(${-195*L.s}px,0) scale(${L.s})`;s.querySelector('.nxCity').style.setProperty('--lift',L.lift*L.s+'px');sv.style.top=L.top+'px';};
 place();addEventListener('resize',place);
 let hold=0,done=false,last=null,t=0,raf,loaded=false;
 const boot=()=>{loaded=true;};
@@ -29,16 +28,16 @@ document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boo
 const gate=()=>{const a=document.getElementById('authGate');return a&&a.classList.contains('on');};
 const end=()=>{if(done||!loaded)return;done=true;cancelAnimationFrame(raf);removeEventListener('resize',place);s.classList.add('out');setTimeout(()=>s.remove(),380);};
 s.onclick=end;
-// 0〜0.6 メーターがふわっと出る → ロゴを見せて待つ → 0.95〜1.75 針がフルまで → 1.85〜2.65 ホームと同じ場所まで戻る
+// 0〜0.6 メーターがふわっと出る → データが読めるまで待つ → 0.95〜1.75 針がフルまで → 1.85〜2.65 ホームと同じ場所まで戻る
 const HOLD=.7;
-const draw=q=>{const m=window.__nxDial?cl((q-.05)/.55):0,o=1-cl((q-.72)/.3);
+const draw=q=>{const m=window.__nxDial?cl((q-.05)/.55):0;
   if(m>0)try{sv.innerHTML=window.__nxDial(ez((q-.95)/.8),ez((q-1.85)/.8));}catch(_){}
-  sv.style.opacity=m;lg.style.opacity=o;lg.style.transform=`scale(${(.94+.06*o).toFixed(3)})`;};
+  sv.style.opacity=m;};
 if(still){draw(.7);const w=()=>loaded?setTimeout(end,900):setTimeout(w,100);w();return;}
-draw(0);                                                   // まず、ロゴを出しておく
+draw(0);                                                   
 const f=n=>{if(done)return;if(last==null)last=n;let d=Math.min(.05,(n-last)/1000);last=n;
   if(!loaded){raf=requestAnimationFrame(f);return;}         // アプリの準備ができたら動き出す（途中でカクつかないように）
-  if(t>=HOLD&&!gate()&&(hold<.5||(!window.__nxReady&&hold<4.8))){hold+=d;d=0;} // ロゴを少し見せる。データが読めるまではロゴのまま待つ
+  if(t>=HOLD&&!gate()&&(hold<.15||(!window.__nxReady&&hold<4.8))){hold+=d;d=0;} // データが読めるまでは、メーターのまま待つ
   t+=d;if(gate()&&t>HOLD){end();return;}
   draw(t);if(t>=2.8){end();return;}raf=requestAnimationFrame(f);};
 raf=requestAnimationFrame(f);
