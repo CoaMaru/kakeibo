@@ -71,8 +71,8 @@ const css=document.createElement('style');css.textContent=`
 /* ---------- メーターを描く ---------- */
 const pol=(cx,cy,r,d)=>{const a=d*Math.PI/180;return (cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1);};
 const arc=(cx,cy,r,a,b,x)=>b-a<.3?'':`<path d="M${pol(cx,cy,r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${pol(cx,cy,r,b)}" fill="none" ${x}/>`;
-/* メーター3つ：真ん中＝利用可能額（のこり）、左＝回転数（使うペース）、右＝使った額 */
-let RPM=0,UF=0,UTX='¥0',RPMok=true;
+/* メーター3つ：真ん中＝利用可能額（のこり）、左＝今日使った額、右＝この期間に使った額 */
+let DF=0,DTX='¥0',UF=0,UTX='¥0'; // DF・DTX＝今日（左のメーター）、UF・UTX＝この期間（右のメーター）
 // メーターの針（マルが選んだ「銀と紫の光」）。r0＝根元、r1＝先、a＝向き、w＝根元の太さの半分、warn＝注意のときは赤。根元は銀で、先が紫に光る剣の形
 function ndl(cx,cy,r0,r1,a,w,warn){const L=r1-r0,k=r0+L*.13,m=r0+L*.42,h=w*(1-(m-k)/(r1-k)),f=x=>x.toFixed(2),g=warn?'#ff3b52':'#a56bff',
   P=e=>`M${f(r0-e*.6)} 0L${f(k)} ${f(-w-e)}L${f(r1+e)} ${f(-.35-e*.35)}V${f(.35+e*.35)}L${f(k)} ${f(w+e)}Z`,H=y=>`M${f(r0)} 0L${f(k)} ${f(y*w)}L${f(m)} ${f(y*h)}V0Z`;
@@ -105,16 +105,16 @@ function sgauge(cx,cy,R,q,warn,n,zone){const c=warn?'#ff6b7e':V,A=x=>135+270*x,v
 const mainTx=(q,low)=>`<text x="195" y="134" text-anchor="middle" font-family="'Chakra Petch',Saira,sans-serif" font-size="10" font-weight="500" letter-spacing="2.600" fill="#e6dcff" dx="1.300">BALANCE</text><rect x="171" y="154" width="48" height="20" rx="4" fill="#05040b" stroke="#6a6285" stroke-width="1"/><rect x="172.500" y="155.500" width="45" height="8" rx="2.500" fill="#fff" opacity=".05"/><text x="195" y="168.600" text-anchor="middle" font-family="'Chakra Petch',Saira,sans-serif" font-size="13" font-weight="500" letter-spacing=".5" fill="${low?'#ff7a8e':'#fff'}">${Math.round(q*100)}<tspan font-size="9.500" fill="#c3a6ff" dx="1.500">%</tspan></text>`;
 function dial(f,low){
   let o=mgauge(195,106,88,f,[...Array(11)].map((_,i)=>[i/10,i]),x=>x<=.2,low,'nxw')+mainTx(f,low);
-  o+=mgauge(54,204,40,Math.min(1,RPM/8),[[0,'0'],[.5,'4'],[1,'8']],x=>x>=.75,RPMok&&RPM>=6,'nxw2',RPMok?Math.round(RPM*1000).toLocaleString('ja-JP'):'—','RPM');
-  o+=mgauge(336,204,40,UF,[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,UF>=.8,'nxw3',UTX,'USED % ›');
+  o+=mgauge(54,204,40,DF,[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,DF>=.8,'nxw2',DTX,'TODAY ›');
+  o+=mgauge(336,204,40,UF,[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,UF>=.8,'nxw3',UTX,'PERIOD ›');
   return o;
 }
 let TRI=[0,0,0],TRIW=false;const LINES2='M32 286H138L148 292H242L252 286H358M32 408H138L148 402H242L252 408H358';
 /* 立ち上げ用：ホームと同じ6つのメーターと線。6本の針を、フルまで → 今の場所へ。k＝0→1でフルまで、b＝0→1で今の場所まで戻る */
-window.__nxDial=(k,b)=>{const q=f=>k<1?k:1-(1-f)*b,back=k>=1&&b>0,r=Math.min(1,RPM/8);
+window.__nxDial=(k,b)=>{const q=f=>k<1?k:1-(1-f)*b,back=k>=1&&b>0;
   return TRIDEF+mgauge(195,106,88,q(tgt),[...Array(11)].map((_,i)=>[i/10,i]),x=>x<=.2,back&&lowF,'nsw')+mainTx(q(tgt),back&&lowF)
-    +mgauge(54,204,40,q(r),[[0,'0'],[.5,'4'],[1,'8']],x=>x>=.75,back&&RPMok&&RPM>=6,'nsw2','','RPM')
-    +mgauge(336,204,40,q(UF),[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,back&&UF>=.8,'nsw3','','USED % ›')
+    +mgauge(54,204,40,q(DF),[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,back&&DF>=.8,'nsw2','','TODAY ›')
+    +mgauge(336,204,40,q(UF),[[0,'0'],[.5,'50'],[1,'100']],x=>x>=.8,back&&UF>=.8,'nsw3','','PERIOD ›')
     +`<path d="${LINES2}" fill="none" stroke="${V}" stroke-width="1.5"/>`+sgauge(75,346,47,q(TRI[0]),false,0)+sgauge(195,346,47,q(TRI[1]),back&&TRIW,1,[0,.2])+sgauge(315,346,47,q(TRI[2]),false,2,[.8,1]);};
 const ringT=v=>{const m=String(v||'').replace(/[,\s]/g,'').match(/^([−-]?)¥(\d+)$/);return m&&+m[2]>=1e5?(m[1]?'−':'')+man1(+m[2]):v||'—';},ringF=(e,t)=>{e.textContent=t;const n=t.length+(t.includes('万')?1:0);e.style.fontSize=(n>8?11:n>7?12:n>6?13:14)+'px';e.classList.toggle('low',/^[−-]/.test(t));};
 const ic=(p,w)=>`<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -158,7 +158,7 @@ home.innerHTML=`<div class="nxCity"><i class="ss"></i></div><div class="nxSt" id
 ${[['nxInM','2人の収入'],['nxLiv','生活費'],['nxUnp','未払い']].map(([i,t],n)=>`<button class="a tm" id="${i}B" aria-label="${t}を開く" style="left:${21+n*120}px"><span class="nxN" id="${i}"></span><small>${['INCOME','LIVING','UNPAID'][n]}</small></button>`).join('')}
 <div class="a" id="nxPd"><small>PER DAY</small><div class="nxN" id="nxPer"></div></div>
 <button class="a dw" id="nxDueB" aria-label="支払いの一覧を開く"><span id="nxDue1"></span><span class="d3"><b id="nxDue2"></b><span id="nxDue5"></span></span><span class="nxN" id="nxDue3"></span><span class="d4"><span id="nxDue4"></span>${ic('<path d="M9 6l6 6-6 6"/>',14)}</span></button>
-<button class="a" id="nxUsed" aria-label="使ったお金の一覧を開く" style="left:286px;top:154px;width:100px;height:100px;border-radius:50px"></button><div class="a" id="nxFw"><button class="fu" id="nxFme"></button><button class="fu" id="nxFko"></button></div>
+<button class="a" id="nxTdB" aria-label="今日使ったお金を開く" style="left:4px;top:154px;width:100px;height:100px;border-radius:50px"></button><button class="a" id="nxUsed" aria-label="使ったお金の一覧を開く" style="left:286px;top:154px;width:100px;height:100px;border-radius:50px"></button><div class="a" id="nxFw"><button class="fu" id="nxFme"></button><button class="fu" id="nxFko"></button></div>
 </div>
 <div class="nxSt" id="nxV"><div class="ck0"></div><button class="nv tg" id="nxA2" aria-label="早見表を開く" style="left:28px">${ic('<path d="M4 5h16v14H4zM4 10h16M10 10v9"/>',19)}早見表</button><button class="nv eg" id="nxA1" aria-label="出費を入力する">${startB('tgB',true)}<b>出費</b></button><button class="nv tg" id="nxA3" style="left:240px">${ic('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',19)}設定</button></div>`;
 document.body.appendChild(home);
@@ -265,11 +265,9 @@ function savedIn(k){const v=(S.saveLog||[]).filter(l=>l&&l.date&&keyOf(l.date)==
 function savedF(k){const v=(S.saveLog||[]).filter(l=>l&&l.date&&keyOf(l.date)===k).reduce((a,l)=>a+(+l.amount||0),0),g=+S.saving||0;return v<=0?0:g>0?Math.min(1,v/g):1;}
 function data(){
   let c;try{c=calc(P);}catch(_){return;}
-  try{ // 回転数＝最近7日の出費の1日平均 ÷ いまの「1日あたり」。同じなら4,000rpm。家賃や返済など毎月の決まった支払いは、1日あたりから先に引いてあるので数えない
-    const t0=new Date(todayStr+'T00:00'),from=new Date(t0);from.setDate(from.getDate()-6);
-    const lk7=new Set(Object.values(S.payLink||{}));let s7=0;(EXP||[]).forEach(e=>{if(!e||!e.date)return;const d=new Date(e.date+'T00:00');if(d>=from&&d<=t0&&!lk7.has(e.id)&&!FIXEDC.includes(nowC(e.category)||e.category))s7+=+e.amount||0;});
-    const per=need().per;
-    RPMok=P===NOWK;RPM=!RPMok?0:per>0?Math.min(8,4*(s7/7)/per):(s7>0?8:0);
+  try{ // 今日＝数字は今日の記録の合計。針は、今日の朝の時点で「1日に使っていい額」だった金額のうち、何％使ったか（家賃や返済など毎月の決まった支払いは、先に引いてあるので針には数えない）
+    if(P!==NOWK){DF=0;DTX='—';}else{const lk=new Set(Object.values(S.payLink||{}));let all=0,v=0;(EXP||[]).forEach(e=>{if(!e||e.date!==todayStr)return;const a=+e.amount||0;all+=a;if(!lk.has(e.id)&&!FIXEDC.includes(nowC(e.category)||e.category))v+=a;});
+      const q=need(),lim=(q.free+v)/q.days;DF=v<=0?0:lim>0?Math.min(1,v/lim):1;DTX=man1(all);}
     const inc0=+c.inc||0,used=Math.max(0,inc0-(+c.left||0));UF=inc0>0?Math.min(1,used/inc0):0;UTX=man1(used);
   }catch(_){}
   const left=+c.left||0,inc=+c.inc||0,f=inc>0?Math.max(0,Math.min(1,left/inc)):0;
@@ -277,7 +275,7 @@ function data(){
   const d=document.querySelector('#jvDue .jv-r');let d1='次の支払い',d2='予定なし ✓',d3='';
   if(d){const x=d.querySelector('.d'),m=x&&x.childNodes[0]?x.childNodes[0].textContent.trim():'',y=((x&&x.querySelector('b'))||{}).textContent||'';d1='次の支払い　'+m+(y?'　'+y:'');d2=((d.querySelector('.n')||{}).textContent||'').trim();d3=((d.querySelector('.a')||{}).textContent||'').trim();}
   let mN=0;try{if(P===NOWK){const M=payMatch(),u=new Set(M.map(m=>m.e.id));mN=M.length+subGuess().filter(m=>!u.has(m.e.id)).length;}}catch(_){}
-  const gb=+c.gb||0,gl=gb-(+c.gasUsed||0),o=[left,inc,f,P===NOWK?tx('jvDays'):'—',P===NOWK?perD():'—',savedIn(P),gv(g[0]),gp(g[0]),gv(g[3]),gp(g[3]),d1,d2,d3,gb,gl,P,NOWK,RPM.toFixed(2),UTX,UF.toFixed(3),mN,...['me','ko'].map(w=>{const f=fuelOf(w);return fuN(w)+f.seg+'/'+f.km;}),savedF(P)];
+  const gb=+c.gb||0,gl=gb-(+c.gasUsed||0),o=[left,inc,f,P===NOWK?tx('jvDays'):'—',P===NOWK?perD():'—',savedIn(P),gv(g[0]),gp(g[0]),gv(g[3]),gp(g[3]),d1,d2,d3,gb,gl,P,NOWK,DTX,DF.toFixed(3),UTX,UF.toFixed(3),mN,...['me','ko'].map(w=>{const f=fuelOf(w);return fuN(w)+f.seg+'/'+f.km;}),savedF(P)];
   const k=o.join('|');if(k===key)return;key=k;
   const big=$('nxBig'),s=N(left);big.innerHTML=(left<0?'−':'')+'<span style="font-size:calc(1em - 2px);margin-right:1px">¥</span>'+s;big.classList.toggle('neg',left<0);big.style.fontSize=(s.length>8?17:s.length>6?21:24)+'px';$('nxBigB').style.top=(106-big.offsetHeight/2)+'px';
   $('nxPer').textContent=o[4]||'—';
@@ -293,7 +291,10 @@ function data(){
   tgt=f;lowF=inc>0?f<=.2:left<0;window.__nxF=f;window.__nxLow=lowF;if(!$('nxS'))anim();else{cur=f;$('nxD').innerHTML=dial(f,lowF);}
 }
 fit();data();let bt=[];function bump(){bt.forEach(clearTimeout);bt=[30,500,1300,2600].map(t=>setTimeout(()=>{data();lock();},t));}
-bump();setInterval(()=>{if(!document.hidden){data();lock();}},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bump();});
+// 日付が変わったら読みこみ直す（「今日」や期間が前の日のままにならないように）。ホームが見えているときだけ。入力中やほかの画面のときはしない
+const newDay=()=>{const d=new Date(),n=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(n===todayStr||document.hidden||$('nxS'))return;
+  const b=$('nxA1'),r=b&&b.getBoundingClientRect(),e=r&&r.width?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null;if(e&&b.contains(e))location.reload();};
+bump();setInterval(()=>{if(!document.hidden){newDay();data();lock();}},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){newDay();bump();}});
 try{if(EXP.length)window.__nxReady=1;const R0=window.render;window.render=function(){try{syncPay();syncCats();}catch(_){}const r=R0.apply(this,arguments);window.__nxReady=1;bump();if(yy.classList.contains('on')&&!yBusy)drawY();return r;};}catch(_){}
 
 /* ---------- 出費入力：1画面 ---------- */
@@ -799,7 +800,7 @@ LS.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-l]');if
     lsBusy=false;if(r!=='ng')lsO=lsD='';LS.ms.textContent=r==='ok'?'消したよ':r==='late'?'電波が弱いみたい。つながったら消えるよ':'消せなかったよ。もう一度ためしてね';}
   LS.draw();LS.bd.scrollTop=y;});
 LS.open0=LS.open;LS.open=()=>{lsK=P;lsV=0;shW=me();lsC=lsO=lsD=shO='';lsF=null;LS.ms.textContent='';LS.open0();LS.bd.scrollTop=0;};
-$('nxUsed').onclick=()=>LS.open();
+$('nxUsed').onclick=$('nxTdB').onclick=()=>LS.open();
 
 /* ===== 9. お店のマスタ（設定の「お店」）。ここのお店がそのままカテゴリになる ===== */
 const SP=panel('nxSp','お店');let spAsk='',spEd='',spBusy=false;
