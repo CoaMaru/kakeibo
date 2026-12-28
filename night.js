@@ -274,7 +274,7 @@ function data(){
   const g=[...document.querySelectorAll('#jvGs .jv-g')],gv=e=>e?((e.querySelector('b')||{}).textContent||'').replace(/\s*残$/,''):'—',gp=e=>{const q=e&&e.querySelector('.fg');return q?(parseFloat(q.dataset.p)/100||0):0;};
   const d=document.querySelector('#jvDue .jv-r');let d1='次の支払い',d2='予定なし ✓',d3='';
   if(d){const x=d.querySelector('.d'),m=x&&x.childNodes[0]?x.childNodes[0].textContent.trim():'',y=((x&&x.querySelector('b'))||{}).textContent||'';d1='次の支払い　'+m+(y?'　'+y:'');d2=((d.querySelector('.n')||{}).textContent||'').trim();d3=((d.querySelector('.a')||{}).textContent||'').trim();}
-  let mN=0;try{if(P===NOWK){const M=payMatch(),u=new Set(M.map(m=>m.e.id));mN=M.length+subGuess().filter(m=>!u.has(m.e.id)).length;}}catch(_){}
+  let mN=0;try{if(P===NOWK){const M=payMatch(),u=new Set(M.map(m=>m.e.id));mN=M.length+subGuess().filter(m=>!u.has(m.e.id)).length;}}catch(_){}try{if(P===NOWK)mN+=window.nxMiss().length;}catch(_){}
   const gb=+c.gb||0,gl=gb-(+c.gasUsed||0),o=[left,inc,f,P===NOWK?tx('jvDays'):'—',P===NOWK?perD():'—',savedIn(P),gv(g[0]),gp(g[0]),gv(g[3]),gp(g[3]),d1,d2,d3,gb,gl,P,NOWK,DTX,DF.toFixed(3),UTX,UF.toFixed(3),mN,...['me','ko'].map(w=>{const f=fuelOf(w);return fuN(w)+f.seg+'/'+f.km;}),savedF(P)];
   const k=o.join('|');if(k===key)return;key=k;
   const big=$('nxBig'),s=N(left);big.innerHTML=(left<0?'−':'')+'<span style="font-size:calc(1em - 2px);margin-right:1px">¥</span>'+s;big.classList.toggle('neg',left<0);big.style.fontSize=(s.length>8?17:s.length>6?21:24)+'px';$('nxBigB').style.top=(106-big.offsetHeight/2)+'px';
@@ -290,7 +290,7 @@ function data(){
   fuBox('me');fuBox('ko');
   tgt=f;lowF=inc>0?f<=.2:left<0;window.__nxF=f;window.__nxLow=lowF;if(!$('nxS'))anim();else{cur=f;$('nxD').innerHTML=dial(f,lowF);}
 }
-fit();data();let bt=[];function bump(){bt.forEach(clearTimeout);bt=[30,500,1300,2600].map(t=>setTimeout(()=>{data();lock();},t));}
+window.nxData=data;fit();data();let bt=[];function bump(){bt.forEach(clearTimeout);bt=[30,500,1300,2600].map(t=>setTimeout(()=>{data();lock();},t));}
 // 日付が変わったら読みこみ直す（「今日」や期間が前の日のままにならないように）。ホームが見えているときだけ。入力中やほかの画面のときはしない
 const newDay=()=>{const d=new Date(),n=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(n===todayStr||document.hidden||$('nxS'))return;
   const b=$('nxA1'),r=b&&b.getBoundingClientRect(),e=r&&r.width?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null;if(e&&b.contains(e))location.reload();};
@@ -497,12 +497,13 @@ function drawY(){
   const sec=(t,L,on,c)=>L.length?`<h3${c?' class="od"':''}>${t}</h3>`+L.map(x=>row(x,on)).join(''):'';
   try{yM=payMatch();}catch(_){yM=[];}try{const u=new Set(yM.map(m=>m.e.id));yS=subGuess().filter(m=>!u.has(m.e.id));}catch(_){yS=[];}
   const md=d=>`${d.getMonth()+1}/${d.getDate()}`,mt=yM.length+yS.length?`<div class="mb"><h3 class="mh"><span>要確認</span>${yM.length+yS.length}件</h3>${yM.length?'<p class="mp">もう払ったかも。支払い予定と似た出費の記録があるよ。</p>':''}${yM.map((m,j)=>`<div class="mc"><div class="l"><div class="t"><b>${E(m.x.n)}</b><span>支払い予定　${md(m.x.date)}</span></div><span class="y nxN">¥${N(m.x.a)}</span></div><div class="l lo"><div class="t"><b>${E(m.e.item||m.e.shop||m.e.category)}</b><span>記録した出費　${md(new Date(m.e.date+'T00:00'))}　${E(m.e.category)}${m.e.method?'・'+E(m.e.method):''}</span></div><span class="y nxN">¥${N(m.e.amount)}</span></div>${m.same?'':'<div class="mw">金額が少しちがうよ</div>'}<div class="mq"><button data-y="mn" data-j="${j}">ちがう</button><button class="ok" data-y="my" data-j="${j}">同じ・支払い済みにする</button></div></div>`).join('')}${yS.length?'<p class="mp">これはサブスク？　まだ登録していないみたい。</p>':''}${yS.map((m,j)=>`<div class="mc"><div class="l"><div class="t"><b>${E(m.n)}</b><span>記録した出費　${md(new Date(m.e.date+'T00:00'))}　${E(m.e.category)}${m.e.method?'・'+E(m.e.method):''}</span></div><span class="y nxN">¥${N(m.e.amount)}</span></div><div class="ms">登録すると、毎月${+m.e.date.slice(8,10)}日の支払い予定に出るよ</div><div class="mq"><button data-y="sn" data-j="${j}">ちがう</button><button class="ok" data-y="sy" data-j="${j}">サブスクに登録する</button></div></div>`).join('')}</div>`:'';
-  const h=mt+sec('未払い',od,false,1).replace('</h3>',`</h3><button class="yall" data-y="all">未払い${od.length}件を全部片づける</button>`)+sec('これから',up,false)+sec('支払い済み',pd,true);
+  let ml='';try{const n=window.nxMiss().length;if(n)ml=`<button data-y="ml" class="mlb">${ic('<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',20)}<span>記録がないかも　${n}件<small>支払いのメールと照らし合わせたよ</small></span>${ic('<path d="M9 6l6 6-6 6"/>',18)}</button>`;}catch(_){}
+  const h=ml+mt+sec('未払い',od,false,1).replace('</h3>',`</h3><button class="yall" data-y="all">未払い${od.length}件を全部片づける</button>`)+sec('これから',up,false)+sec('支払い済み',pd,true);
   $('nxYB').innerHTML=(h||'<p style="padding-top:40px;text-align:center;font-size:15px">支払いの予定はないよ</p>')+'<p class="nt">四角を押すと支払い済み。もう一度押すと戻せるよ。ゴミ箱は、毎月の支払いにはつかないよ。</p><button data-y="fx" style="display:block;width:100%;height:48px;margin-top:14px;border-radius:24px;border:1px solid rgba(185,140,255,.5);color:#dcc8ff;font-size:15px">毎月の固定費を見る</button>';
 }
 async function saveY(msg){const el=document.createElement('i');await Promise.race([save(el),wait(5000)]);$('nxYM').textContent=/できま/.test(el.textContent)?'保存できなかったよ。電波を確認してね':msg;}
 yy.addEventListener('click',async e=>{const b=e.target.closest('[data-y]');if(!b||yBusy)return;const a=b.dataset.y,x=yRows[+b.dataset.i];
-  if(a==='fx'){window.nxOpenPanel('fx');return;}
+  if(a==='fx'){window.nxOpenPanel('fx');return;}if(a==='ml'){window.nxOpenPanel('ml');return;}
   if(a==='n'){ask='';drawY();return;}
   // 未払いをまとめて支払い済みに。出費には足さない。S.payDone＝「もう出費に入れた」と言われた支払い（1日に使っていい額から、もう一度引かない）
   if(a==='all'){const L=yRows.filter(x=>x.od&&!isPaid(x.pk));if(!L.length)return;const T=L.reduce((a,x)=>a+(+x.a||0),0);
@@ -949,10 +950,30 @@ const ML=panel('nxMl','メールの報告');let mlL=null,mlSt='',mlBusy=false,ml
 const MK={warn:['確認してね','#ff6b6b'],pay:['支払い','#ffc857'],paid:['支払い済み','#2ef2b0'],book:['予約','#7fd4ff'],ship:['配達','#b98cff']};
 const mlSeen=()=>+lsG('nxMlS')||0,mlNew=()=>(mlL||[]).filter(x=>x.at>mlSeen());
 const mlDay=d=>{const n=Math.round((new Date(d+'T00:00')-new Date(todayStr+'T00:00'))/864e5);return md2(d)+(n===0?'（今日）':n===1?'（明日）':n>1&&n<=10?`（あと${n}日）`:'');};
-const mlRow=x=>{const [t,c]=MK[x.k]||['メール','#c9c5d6'];return `<div class="zr" style="padding:8px 0"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${c}"></span><div class="zt"><b>${E(x.n)}</b><span class="zsm" style="display:block;overflow-wrap:anywhere">${E(x.s)}</span><span class="zsm" style="color:${c}">${t}${x.d?'　'+mlDay(x.d):''}</span></div>${x.a?`<span class="zy">¥${N(x.a)}</span>`:''}</div>`;};
-let mlMark=0;
-ML.draw=()=>{const L=mlL||[],nw=L.filter(x=>x.at>mlMark),ol=L.filter(x=>x.at<=mlMark),up=ol.filter(x=>x.d&&x.d>=todayStr&&x.k!=='paid').sort((a,b)=>a.d.localeCompare(b.d)),rest=ol.filter(x=>!up.includes(x));
-  ML.bd.innerHTML=(mlSt?`<div class="zcd"><p style="margin:0;font-size:14px">${mlSt}</p></div>`:'')+(mlL?`<h3>新しいメール</h3><div class="zcd">${nw.length?nw.map(mlRow).join(''):'<p class="zsm" style="margin:6px 0">新しい報告はないよ</p>'}</div>
+const mlRow=x=>{const [t,c]=MK[x.k]||['メール','#c9c5d6'];return `<div class="zr" style="padding:8px 0"><span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:${c}"></span><div class="zt"><b>${E(x.n)}</b><span class="zsm" style="display:block;overflow-wrap:anywhere">${E(x.s)}</span><span class="zsm" style="color:${c}">${t}${x.d?'　'+mlDay(x.d):''}${mlOk.has(x)?'・記録ずみ':''}</span></div>${x.a?`<span class="zy">¥${N(x.a)}</span>`:''}</div>`;};
+/* 記録がないかも：支払いが終わったメールと、記録した出費を照らし合わせる。金額が同じ（または名前が同じで近い金額）で、メールの3日前〜6日後の記録があれば「記録ずみ」。
+   メール1通に記録1件（近い日どうしから結びつける）。同じ金額のメールが2日以内に2通きたら、同じ支払いのお知らせとして1つにまとめる。「記録しない」は S.mailNo に残して、もう聞かない */
+const mlName=x=>{const m=String(x.s||'').match(/「(.+?)」の定期購入/);return (m?m[1]:x.n||'').trim();},mlKey=x=>x.at+'_'+(+x.a||0),mlYmd=x=>ymd(new Date(x.at));
+const mlPaid=x=>!/解約|キャンセル|有効になり|まもなく|予定|失敗|できません|返金|払い戻し/.test(x.s||'')&&(x.k==='paid'||(x.k==='pay'&&+x.a>0&&/更新しました|領収|明細|(支払い?|決済|購入)(が|を)?(完了|しました)|ありがとう|receipt/i.test(x.s||'')));
+let mlOk=new Set();
+function mlMiss(){
+  const no=S.mailNo||{},t=d=>new Date(d+'T00:00').getTime(),L=[];
+  (mlL||[]).filter(mlPaid).sort((a,b)=>(b.k==='paid')-(a.k==='paid')||a.at-b.at).forEach(x=>{const y=+x.a>0&&L.find(y=>+y.x.a===+x.a&&Math.abs(y.x.at-x.at)<=2*864e5);if(y)y.o.push(x);else L.push({x,o:[x]});});
+  const C=[];L.forEach((m,i)=>(EXP||[]).forEach(e=>{if(!e||!e.date)return;const d=Math.round((t(e.date)-t(mlYmd(m.x)))/864e5);if(d<-3||d>6)return;
+    const a=+m.x.a||0,nm=[e.item,e.shop].some(v=>pmName(v,mlName(m.x)));if(a>0?+e.amount===a||(nm&&Math.abs(+e.amount-a)<=a*.15):nm)C.push([Math.abs(d)-(nm?.5:0),i,e.id]);}));
+  C.sort((a,b)=>a[0]-b[0]);const hi=new Set(),he=new Set();for(const [,i,id] of C)if(!hi.has(i)&&!he.has(id)){hi.add(i);he.add(id);}
+  mlOk=new Set(L.flatMap((m,i)=>hi.has(i)?m.o:[]));
+  return L.filter((m,i)=>!hi.has(i)&&!m.o.some(x=>no[mlKey(x)])).map(m=>m.x).sort((a,b)=>b.at-a.at);
+}
+// 「記録する」：まとめて記録の確認画面を、メールの内容を入れた形で開く（押しただけでは記録しない）
+function mlRec(x){const n=mlName(x),a=+x.a||0,o=psParse(`${mlYmd(x)} マル 1円`),q=o.rows[0];if(!q)return;
+  q.item=n.slice(0,40);q.amount=a;q.on=true;q.dup='';q.gs=0;const sb=SUBW.test(pmK(n))||/定期購入|Google Play|weekly|monthly|yearly|premium|プレミアム/i.test(x.s+' '+n);
+  q.cat=sb&&CATS.includes('サブスク')?'サブスク':nowC(guessCat(n))||'その他';q.m=(q.cat==='サブスク'&&debitOf(psM(0)))||q.m;if(!a)q.w='メールから金額が読めなかったよ。金額を入れてね';
+  PS.open();psR=[q];psBad=[];psT='';psDone='';PS.draw();PS.bd.scrollTop=0;}
+const mlCard=(x,i)=>`<div class="zcd"><div class="zr" style="padding:2px 0 10px"><div class="zt"><b>${E(mlName(x))}</b><span class="zsm" style="display:block">${mlDay(mlYmd(x))}のメール</span></div><span class="zy">${+x.a>0?'¥'+N(x.a):'金額不明'}</span></div><div class="lb" style="display:flex;gap:8px"><button class="zbtn zs" style="flex:1;margin:0" data-m="no" data-i="${i}">記録しない</button><button class="zbtn" style="flex:1.5;margin:0" data-m="rec" data-i="${i}">記録する</button></div></div>`;
+window.nxMiss=mlMiss;let mlMark=0,mlM=[];
+ML.draw=()=>{mlM=mlMiss();const L=mlL||[],nw=L.filter(x=>x.at>mlMark),ol=L.filter(x=>x.at<=mlMark),up=ol.filter(x=>x.d&&x.d>=todayStr&&x.k!=='paid').sort((a,b)=>a.d.localeCompare(b.d)),rest=ol.filter(x=>!up.includes(x));
+  ML.bd.innerHTML=(mlSt?`<div class="zcd"><p style="margin:0;font-size:14px">${mlSt}</p></div>`:'')+(mlM.length?`<h3 style="color:#ffd76a">記録がないかも　${mlM.length}件</h3><p class="zsm" style="margin:0 0 10px">支払いのメールは来ているけど、同じ金額の出費が見つからないよ。</p>${mlM.map(mlCard).join('')}`:'')+(mlL?`<h3>新しいメール</h3><div class="zcd">${nw.length?nw.map(mlRow).join(''):'<p class="zsm" style="margin:6px 0">新しい報告はないよ</p>'}</div>
   ${up.length?`<h3>これからの予定</h3><div class="zcd">${up.map(mlRow).join('')}</div>`:''}
   ${rest.length?`<h3>前に見たメール</h3><div class="zcd">${rest.slice(0,15).map(mlRow).join('')}</div>`:''}`:mlSt?'':'<p class="zsm" style="margin-top:20px">読みこみ中…</p>')+`<button class="zbtn zs" data-m="re">もう一度読みこむ</button><p class="znt">この2週間のメールから、支払い・予約・配達だけを出しているよ。金額や日にちは自動で読み取ったものだから、大事なものは元のメールも見てね。</p>`;};
 async function mlLoad(force){
@@ -961,14 +982,19 @@ async function mlLoad(force){
   try{const t=await u.getIdToken(),r=await fetch(MAIL_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t})}),j=await r.json();
     if(!j.ok)throw j.code;mlL=(j.items||[]).filter(x=>!mlSkip(x));mlSt='';}
   catch(e){mlSt=e==='denied'?'このアカウントでは見られないよ。':'⚠️ メールが読めなかったよ。電波か、Googleの許可を確認してね。';}
-  mlBusy=false;const a=$('stAccMl');if(a&&a._up)a._up();if(ML.el.classList.contains('on')){ML.draw();lsS('nxMlS',Math.max(mlSeen(),...(mlL||[]).map(x=>x.at)));}else mlToast();}
-function mlToast(){const L=mlNew();if(!L.length||lsG('nxTo')==='0')return;const k=String(L[0].at);if(lsG('nxMlT')===k)return;
+  mlBusy=false;const a=$('stAccMl');if(a&&a._up)a._up();if(ML.el.classList.contains('on')){ML.draw();lsS('nxMlS',Math.max(mlSeen(),...(mlL||[]).map(x=>x.at)));}else mlToast();try{window.nxData();}catch(_){}}
+function mlToast(){if(lsG('nxTo')==='0')return;const M=mlMiss(),mk=todayStr+M.map(mlKey).join(),ms=M.length&&lsG('nxMmT')!==mk,L=ms?M:mlNew();if(!L.length)return;const k=String(L[0].at);if(!ms&&lsG('nxMlT')===k)return;
   if(document.getElementById('nxS')||!window.__nxReady||toast.classList.contains('on')||document.querySelector('.nxP.on,#nxY.on,#nxE.on'))return setTimeout(mlToast,1500);
-  lsS('nxMlT',k);const x=L[0];tgo=()=>ML.open();
-  toast.innerHTML=`${ic('<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',22)}<span>${(MK[x.k]||['メール'])[0]}：${E(x.n)}${x.a?' ¥'+N(x.a):x.d?' '+md2(x.d):''}${L.length>1?` ほか${L.length-1}件`:''}<small>新しいメール・タップで見る</small></span>`;
+  const x=L[0],nw=mlNew()[0];tgo=()=>ML.open();if(ms){lsS('nxMmT',mk);if(nw)lsS('nxMlT',String(nw.at));}else lsS('nxMlT',k);
+  toast.innerHTML=`${ic('<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',22)}<span>${ms?'記録がないかも':(MK[x.k]||['メール'])[0]}：${E(ms?mlName(x):x.n)}${x.a?' ¥'+N(x.a):x.d?' '+md2(x.d):''}${L.length>1?` ほか${L.length-1}件`:''}<small>${ms?'支払いのメール・タップで記録できる':'新しいメール・タップで見る'}</small></span>`;
   toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),7000);}
+{const c=document.createElement('style');c.textContent='html body #nxY .mlb{display:flex!important;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:12px 0 4px;padding:12px 14px;border:1.2px solid #ffd76a!important;border-radius:12px!important;background:rgba(255,215,106,.08)!important;color:#ffe7a6!important;text-align:left;font-size:15px;font-weight:700}#nxY .mlb span{flex:1}#nxY .mlb small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#d9d3e6}';document.head.appendChild(c);}
 ML.open0=ML.open;ML.open=()=>{mlMark=mlSeen();ML.open0();if(mlL)lsS('nxMlS',Math.max(mlMark,...mlL.map(x=>x.at)));mlLoad(false);};
-ML.bd.addEventListener('click',async e=>{if(!e.target.closest('[data-m="re"]'))return;ML.ms.textContent='読みこみ中…';await mlLoad(true);ML.ms.textContent=mlSt?'':'最新だよ';});
+ML.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const x=mlM[+b.dataset.i];
+  if(b.dataset.m==='rec'){if(x)mlRec(x);return;}
+  if(b.dataset.m==='no'){if(!x||!await window.nxAsk(`「${mlName(x)}」は記録しない？ もう聞かないようにするよ。`,'記録しない'))return;(S.mailNo=S.mailNo||{})[mlKey(x)]=1;const y=ML.bd.scrollTop;render();ML.draw();ML.bd.scrollTop=y;
+    const el=document.createElement('i');await Promise.race([save(el),wait(5000)]);ML.ms.textContent=/できま/.test(el.textContent)?'保存できなかったよ。電波を確認してね':'もう聞かないようにしたよ';return;}
+ML.ms.textContent='読みこみ中…';await mlLoad(true);ML.ms.textContent=mlSt?'':'最新だよ';});
 if(MAIL_URL){setTimeout(()=>mlLoad(false),3000);setInterval(()=>{if(!document.hidden)mlLoad(false);},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mlLoad(false);});}
 
 /* ===== 7. まとめて記録（文を貼り付けて、確認してから出費に入れる） ===== */
@@ -1091,7 +1117,7 @@ PS.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if
   if(a==='on'){const r=psR[+b.closest('[data-i]').dataset.i];if(psLock(r))return;r.on=!r.on;const y=PS.bd.scrollTop;PS.draw();PS.bd.scrollTop=y;}
   else if(a==='read')psRead();else if(a==='go')psGo();else if(a==='back'){psR=[];psBad=[];PS.ms.textContent='';PS.draw();}
   else if(a==='clip'){let t='';try{t=await navigator.clipboard.readText();}catch(_){}if(t.trim()){psT=t;psRead();}else{PS.ms.textContent='上のわくを長押しして「ペースト」してね';const x=$('nxPsT');if(x)x.focus();}}});
-PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';});
+PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';if(ML.el.classList.contains('on'))ML.draw();});
 {const b=document.createElement('button');b.id='nxEp';b.innerHTML=ic('<rect x="6" y="4" width="12" height="17" rx="2.500"/><path d="M9.500 9h5M9.500 13h5M9.500 17h3"/>',17)+'まとめて';b.onclick=()=>{if(st.busy)return;closeE();PS.open();};$('nxEd').before(b);}
 
 /* 「くわしく」のメーターの針も同じ形に（上向きで描き、回すのは今までのしくみのまま） */
@@ -1099,7 +1125,7 @@ PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';});
 
 /* ===== 入り口：設定のいちばん上 ===== */
 (function(){const bx=document.querySelector('#stSheet .bx');if(!bx)return;const first=bx.querySelector('.acc');
-  [['stAccIn','2人の収入',()=>{let v=0;try{v=+calc(P).inc||+calc(P).income||0;}catch(_){}return v?man1(v):'見る・直す';},{open:()=>press('jvInc')}],['stAccPs','まとめて記録',()=>'貼り付けて入力',PS],['stAccSp','お店',()=>shops().length+'件',SP],['stAccCt','カテゴリ',()=>catL().length+'件',CT],['stAccPm','支払方法',()=>nxPM(me()?'ko':'me').length+'件',PM],['stAccFx','固定費',()=>'¥'+N([...fxL('me'),...fxL('ko')].reduce((a,f)=>a+(+f.amount||0),0)),FX],['stAccSb','サブスク',()=>'¥'+N((S.subs||[]).reduce((a,x)=>a+(+x.amount||0),0)),{open:()=>press('bgSb')}],['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{const n=mlNew().length;return n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
+  [['stAccIn','2人の収入',()=>{let v=0;try{v=+calc(P).inc||+calc(P).income||0;}catch(_){}return v?man1(v):'見る・直す';},{open:()=>press('jvInc')}],['stAccPs','まとめて記録',()=>'貼り付けて入力',PS],['stAccSp','お店',()=>shops().length+'件',SP],['stAccCt','カテゴリ',()=>catL().length+'件',CT],['stAccPm','支払方法',()=>nxPM(me()?'ko':'me').length+'件',PM],['stAccFx','固定費',()=>'¥'+N([...fxL('me'),...fxL('ko')].reduce((a,f)=>a+(+f.amount||0),0)),FX],['stAccSb','サブスク',()=>'¥'+N((S.subs||[]).reduce((a,x)=>a+(+x.amount||0),0)),{open:()=>press('bgSb')}],['stAccSv','貯金',()=>'¥'+N(+S.savedNow||0),SV],['stAccRv','月のふりかえり',()=>labelOf(P).replace(/ /g,''),RV],['stAccNt','支払いのお知らせ',()=>ND()+'日前',NT],...(MAIL_URL?[['stAccMl','メールの報告',()=>{let m=0;try{m=mlMiss().length;}catch(_){}const n=mlNew().length;return m?'記録なし '+m+'件':n?'新しい '+n+'件':'';},ML]]:[])].forEach(([id,t,sm,pn])=>{
     const a=document.createElement('div');a.className='acc';a.id=id;a.innerHTML=`<button type="button" class="ah"><span>${t}</span><span class="sm"></span><span class="ch">${typeof LI==='function'?LI('chevron-right'):'›'}</span></button>`;
     const up=()=>{try{a.querySelector('.sm').textContent=sm();}catch(_){}};up();a._up=up;
     a.querySelector('.ah').onclick=()=>{$('stSheet').classList.remove('on');pn.open();};first?bx.insertBefore(a,first):bx.appendChild(a);});
@@ -1108,7 +1134,7 @@ PS.el.querySelector('.zx').addEventListener('click',()=>{psDone='';});
 })();
 window.nxOpenPanel=n=>({qv:QV,fu:FU,fx:FX,sp:SP,ls:LS,ps:PS,sv:SV,st:ST,rv:RV,nt:NT,ml:ML})[n].open();
 // 開いているあいだに記録が変わったら描きなおす
-try{const R1=window.render;window.render=function(){try{syncCats();}catch(_){}const r=R1.apply(this,arguments);try{document.querySelectorAll('.nxP.on').forEach(el=>{const p={nxQv:QV,nxSv:SV,nxSt:ST,nxRv:RV,nxNt:NT,nxLs:LS}[el.id];const ae=document.activeElement;if(p&&!(ae&&ae.tagName==='INPUT'&&el.contains(ae)))p.draw();});}catch(_){}return r;};}catch(_){}
+try{const R1=window.render;window.render=function(){try{syncCats();}catch(_){}const r=R1.apply(this,arguments);try{document.querySelectorAll('.nxP.on').forEach(el=>{const p={nxQv:QV,nxSv:SV,nxSt:ST,nxRv:RV,nxNt:NT,nxLs:LS,nxMl:ML}[el.id];const ae=document.activeElement;if(p&&!(ae&&ae.tagName==='INPUT'&&el.contains(ae)))p.draw();});}catch(_){}return r;};}catch(_){}
 })();
 
 /* ---------- 設定に「SoNa」を置く ---------- */
