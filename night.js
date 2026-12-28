@@ -251,7 +251,7 @@ function need(){
   const t0=new Date(todayStr+'T00:00'),[y,m]=NOWK.split('-').map(Number),days=Math.max(1,Math.round((new Date(y,m,25)-t0)/864e5)),sum=L=>L.reduce((a,x)=>a+(+x.a||0),0);
   const M=payMatch(),mk=new Set(M.map(c=>c.x.pk)),used=new Set([...M.map(c=>c.e.id),...Object.values(S.payLink||{})]),ok=x=>!isPaid(x.pk)&&!mk.has(x.pk)&&+x.a>0;
   const od=overdueList().filter(ok),D=dueList(),up=D.L.filter(x=>x.diff<days&&ok(x)),nr=[];
-  for(const x of paidNow()){if(keyOf(ds(x.date))!==NOWK||!(+x.a>0)||(S.payLink||{})[x.pk])continue;
+  for(const x of paidNow()){if(keyOf(ds(x.date))!==NOWK||!(+x.a>0)||(S.payLink||{})[x.pk]||(S.payDone||{})[x.pk])continue;
     const e=(EXP||[]).find(e=>{if(!e||!e.date||used.has(e.id))return false;const dd=Math.round((new Date(e.date+'T00:00')-x.date)/864e5);if(dd<-12||dd>45)return false;
       return +e.amount===+x.a||([e.item,e.shop,e.category].some(v=>pmName(v,x.n))&&Math.abs(+e.amount-x.a)<=x.a*.15);});
     if(e)used.add(e.id);else nr.push(x);}
@@ -494,13 +494,17 @@ function drawY(){
   const sec=(t,L,on,c)=>L.length?`<h3${c?' class="od"':''}>${t}</h3>`+L.map(x=>row(x,on)).join(''):'';
   try{yM=payMatch();}catch(_){yM=[];}try{const u=new Set(yM.map(m=>m.e.id));yS=subGuess().filter(m=>!u.has(m.e.id));}catch(_){yS=[];}
   const md=d=>`${d.getMonth()+1}/${d.getDate()}`,mt=yM.length+yS.length?`<div class="mb"><h3 class="mh"><span>要確認</span>${yM.length+yS.length}件</h3>${yM.length?'<p class="mp">もう払ったかも。支払い予定と似た出費の記録があるよ。</p>':''}${yM.map((m,j)=>`<div class="mc"><div class="l"><div class="t"><b>${E(m.x.n)}</b><span>支払い予定　${md(m.x.date)}</span></div><span class="y nxN">¥${N(m.x.a)}</span></div><div class="l lo"><div class="t"><b>${E(m.e.item||m.e.shop||m.e.category)}</b><span>記録した出費　${md(new Date(m.e.date+'T00:00'))}　${E(m.e.category)}${m.e.method?'・'+E(m.e.method):''}</span></div><span class="y nxN">¥${N(m.e.amount)}</span></div>${m.same?'':'<div class="mw">金額が少しちがうよ</div>'}<div class="mq"><button data-y="mn" data-j="${j}">ちがう</button><button class="ok" data-y="my" data-j="${j}">同じ・支払い済みにする</button></div></div>`).join('')}${yS.length?'<p class="mp">これはサブスク？　まだ登録していないみたい。</p>':''}${yS.map((m,j)=>`<div class="mc"><div class="l"><div class="t"><b>${E(m.n)}</b><span>記録した出費　${md(new Date(m.e.date+'T00:00'))}　${E(m.e.category)}${m.e.method?'・'+E(m.e.method):''}</span></div><span class="y nxN">¥${N(m.e.amount)}</span></div><div class="ms">登録すると、毎月${+m.e.date.slice(8,10)}日の支払い予定に出るよ</div><div class="mq"><button data-y="sn" data-j="${j}">ちがう</button><button class="ok" data-y="sy" data-j="${j}">サブスクに登録する</button></div></div>`).join('')}</div>`:'';
-  const h=mt+sec('未払い',od,false,1)+sec('これから',up,false)+sec('支払い済み',pd,true);
+  const h=mt+sec('未払い',od,false,1).replace('</h3>',`</h3><button class="yall" data-y="all">未払い${od.length}件を全部片づける</button>`)+sec('これから',up,false)+sec('支払い済み',pd,true);
   $('nxYB').innerHTML=(h||'<p style="padding-top:40px;text-align:center;font-size:15px">支払いの予定はないよ</p>')+'<p class="nt">四角を押すと支払い済み。もう一度押すと戻せるよ。ゴミ箱は、毎月の支払いにはつかないよ。</p><button data-y="fx" style="display:block;width:100%;height:48px;margin-top:14px;border-radius:24px;border:1px solid rgba(185,140,255,.5);color:#dcc8ff;font-size:15px">毎月の固定費を見る</button>';
 }
 async function saveY(msg){const el=document.createElement('i');await Promise.race([save(el),wait(5000)]);$('nxYM').textContent=/できま/.test(el.textContent)?'保存できなかったよ。電波を確認してね':msg;}
 yy.addEventListener('click',async e=>{const b=e.target.closest('[data-y]');if(!b||yBusy)return;const a=b.dataset.y,x=yRows[+b.dataset.i];
   if(a==='fx'){window.nxOpenPanel('fx');return;}
   if(a==='n'){ask='';drawY();return;}
+  // 未払いをまとめて支払い済みに。出費には足さない。S.payDone＝「もう出費に入れた」と言われた支払い（1日に使っていい額から、もう一度引かない）
+  if(a==='all'){const L=yRows.filter(x=>x.od&&!isPaid(x.pk));if(!L.length)return;const T=L.reduce((a,x)=>a+(+x.a||0),0);
+    if(!await window.nxAsk(`未払い${L.length}件（¥${N(T)}）を支払い済みにする？ 出費の記録は増えないよ。払ったのに出費に入れていないものがあれば、先に入れてね。`,'片づける'))return;
+    yBusy=true;try{S.paid=S.paid||{};S.payDone=S.payDone||{};L.forEach(x=>{S.paid[x.pk]=Date.now();S.payDone[x.pk]=1;});render();drawY();await saveY(L.length+'件を支払い済みにしたよ');}catch(_){$('nxYM').textContent='うまくいかなかったよ。もう一度押してね';}yBusy=false;return;}
   if(a==='sy'||a==='sn'){const m=yS[+b.dataset.j];if(!m)return;yBusy=true;try{
       if(a==='sy')subAdd(m);else S.subNo=[...new Set([...(S.subNo||[]),m.k])];
       const y=$('nxYB').scrollTop;render();try{renderSettings();}catch(_){}drawY();$('nxYB').scrollTop=y;await saveY(a==='sy'?'「'+m.n+'」をサブスクに登録したよ':'もう聞かないようにしたよ');}catch(_){$('nxYM').textContent='うまくいかなかったよ。もう一度押してね';}yBusy=false;return;}
@@ -512,7 +516,7 @@ yy.addEventListener('click',async e=>{const b=e.target.closest('[data-y]');if(!b
   yBusy=true;let msg='';
   try{
     S.paid=S.paid||{};
-    if(a==='p'){const on=!isPaid(x.pk);if(on)S.paid[x.pk]=Date.now();else{delete S.paid[x.pk];if(S.payLink)delete S.payLink[x.pk];}msg=on?'支払い済みにしたよ':'未払いに戻したよ';}
+    if(a==='p'){const on=!isPaid(x.pk);if(on)S.paid[x.pk]=Date.now();else{delete S.paid[x.pk];if(S.payLink)delete S.payLink[x.pk];if(S.payDone)delete S.payDone[x.pk];}msg=on?'支払い済みにしたよ':'未払いに戻したよ';}
     else{ // 同じ名前・金額・日付の予定を1件だけ消す
       let hit=0,same=0;for(const k in S.extras||{}){const A=S.extras[k];if(!Array.isArray(A))continue;for(let j=0;j<A.length;j++){const v=A[j];if(v&&v.date&&xid(v)+'|'+v.date===x.pk){if(!hit){A.splice(j--,1);hit=1;}else same=1;}}}
       if(hit&&!same)delete S.paid[x.pk];msg=hit?'削除したよ':'もう消えているよ';}
@@ -1285,6 +1289,7 @@ html:not(#a):not(#b) body #sbSheet .rw.use input{color:#fff!important;border:1.3
 html body #sbSheet .tot{margin-bottom:6px!important}html body #sbCut p{margin:0 0 10px;padding:0 6px;text-align:right;font:500 12px/1.6 var(--mF);letter-spacing:-.01em;color:#b9b3cb}html body #sbCut b{margin:0 2px;font:600 13px var(--mN);color:#8fe8b4}html body #sbCut .ok{color:#8fe8b4}
 /* 「消す」ボタンは赤で読みやすく */
 html:not(#a):not(#b):not(#c) body .nxP .zq button.zd{background:linear-gradient(#d2405c,#8f1c34)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important;border:0!important}
+html body #nxY .yall{display:block;width:100%;height:46px;margin:8px auto 4px;border-radius:14px;border:1px solid rgba(255,154,168,.6);background:rgba(255,120,140,.12);color:#ffc4cc!important;font-size:15px;font-weight:700}
 html body :is(.nxP,#nxY,#sbSheet,#inSheet,#stSheet,#exSheet) button:active{filter:brightness(1.25)}`;document.head.appendChild(c);}
 // 設定のスイッチにつけるアイコン
 {const I={In:'<circle cx="9" cy="8" r="3.500"/><path d="M3 19c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5a3.500 3.500 0 0 1 0 6.500M17.500 14c2.200.7 3.500 2.500 3.500 5"/>',Fx:'<rect x="4" y="5" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3v4M15.500 3v4M8 14h4"/>',Sv:'<path d="M5.500 3.500l6.500 9 6.500-9M12 12.500v8.500M6.500 13.500h11M6.500 17.300h11"/>',Nt:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',Ps:'<rect x="6" y="4" width="12" height="17" rx="2.500"/><path d="M9.500 9h5M9.500 13h5M9.500 17h3"/>',Sp:'<path d="M4 9l1.500-5h13L20 9M5 11v9h14v-9M4 9a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0A2.700 2.700 0 0 0 20 9M10 20v-5h4v5"/>',Rv:'<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',B:'<path d="M4 9h16v4H4zM5.500 13v7h13v-7M12 9v11M12 9c-5 0-5-5-2.500-5S12 9 12 9c0 0 0-5 2.500-5S17 9 12 9"/>',G:'<path d="M5 20V5.500A1.500 1.500 0 0 1 6.500 4h6A1.500 1.500 0 0 1 14 5.500V20M4 20h11M7.500 7.500h4v3h-4zM14 12h2v5a1.500 1.500 0 0 0 3 0V9l-3-3"/>',S:'<path d="M5 5h14v11h-8l-4 4v-4H5zM9 10.500h.01M12 10.500h.01M15 10.500h.01"/>',A:'<circle cx="12" cy="8" r="3.700"/><path d="M5 20c0-3.900 3-6 7-6s7 2.100 7 6"/>'};

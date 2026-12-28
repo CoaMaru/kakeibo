@@ -1056,9 +1056,22 @@ function readSettings(){
   document.querySelectorAll('[data-sf]').forEach(el=>{const s=S.subs[+el.dataset.sf];if(s)s.from=el.value;});
   readSubs();
 }
+let SBASE=null;
+const isMap=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+// a（元）から b（今）で変わったところだけを取り出す。消したものは「消す」の印。並び(配列)は、変わったときだけ丸ごと
+function sDiff(a,b){const o={};let n=0;
+  for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[k],y=b[k];
+    if(y===undefined){if(x!==undefined){o[k]=firebase.firestore.FieldValue.delete();n++;}continue;}
+    if(isMap(x)&&isMap(y)){const d=sDiff(x,y);if(d){o[k]=d;n++;}continue;}
+    if(x===undefined&&isMap(y)){const d=sDiff({},y);if(d){o[k]=d;n++;}continue;}
+    if(JSON.stringify(x)!==JSON.stringify(y)){o[k]=y;n++;}}
+  return n?o:null;}
 async function save(msgEl){
   if(!db){msgEl.textContent='保存できません（画面上のみ反映）';return;}
-  try{await db.doc('settings/main').set(JSON.parse(JSON.stringify(S)));msgEl.textContent='保存しました';setTimeout(()=>msgEl.textContent='',2500);}
+  // 設定をまるごと上書きしない。最後に読みこんだ内容(SBASE)から変えたところだけを送る。
+  // （前は丸ごと書いていたので、古い内容のままのスマホが保存すると、もう1人の入力が消えた。2026-12-28）
+  if(!SBASE){msgEl.textContent='読みこみ中なので、保存できませんでした。もう一度押してね';return;}
+  try{const p=sDiff(SBASE,JSON.parse(JSON.stringify(S)));if(p)await db.doc('settings/main').set(p,{merge:true});msgEl.textContent='保存しました';setTimeout(()=>msgEl.textContent='',2500);}
   catch(err){msgEl.textContent='保存できませんでした：'+(err&&err.code||'');}
 }
 
@@ -1356,6 +1369,7 @@ renderCatGrid();renderSettings();renderSubs();render();icons();sndIcon();
   if(!db){clearTimeout(to);$('status').textContent='記録を読み込めません';return;}
   db.doc('settings/main').onSnapshot(snap=>{
     if(snap.exists)S=normalize(snap.data());
+    if(snap.exists||!(snap.metadata&&snap.metadata.fromCache))SBASE=JSON.parse(JSON.stringify(snap.exists?S:{}));
     renderSettings();renderSubs();render();
   },()=>{$('status').textContent='設定を読み込めませんでした';});
   db.collection('moves').onSnapshot(snap=>{MOV=snap.docs.map(d=>({...d.data(),id:d.id}));render();},()=>{});
@@ -6153,11 +6167,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.52.0';
+const VER='1.52.1';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.52.1',d:'2026-12-28',t:['1人のスマホの古い内容で、もう1人の入力（収入・サブスクなど）が消えることがあったのを直した','支払いの画面で、未払いをまとめて支払い済みにできる「全部片づける」を追加']},
   {v:'1.52.0',d:'2026-12-28',t:['ホームの「PER DAY」を、これからの支払いを先に引いた「1日に使っていい額」に','ホームの左下を「早見表」に。出費・使っていい額・次の支払い・サブスクを1つの画面で見られる','サブスクの編集は、早見表と設定から']},
   {v:'1.51.1',d:'2026-12-28',t:['支払方法の「振込」も、名前の変更と並べ替えができるように']},
   {v:'1.51.0',d:'2026-12-28',t:['設定に「カテゴリ」と「支払方法」を追加。追加・名前の変更・並べ替え・消すができるように（支払方法は MARU・KOKOA 別）']},
