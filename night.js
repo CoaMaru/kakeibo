@@ -295,9 +295,11 @@ const LOCKC=['ガソリン','サブスク','その他'],DEFC=[...TOP0.filter(c=>
 const catL=()=>{const A=Array.isArray(S.cats)&&S.cats.length?S.cats.filter(x=>x&&x.n):DEFC.map(n=>({n}));LOCKC.forEach(n=>{if(!A.some(x=>x.n===n))A.push({n});});return A;};
 const catKind=x=>{const b=x.b||x.n;return FIX0.includes(b)?'fix':x.l===true?'liv':x.l===false?'free':LIV0.includes(b)?'liv':'free';};
 const nowC=c=>CATS.includes(c)?c:CATS.includes(OLDMAP[c])?OLDMAP[c]:''; // 前の名前でも、今のカテゴリの名前にする
-/* 支払方法（設定の「支払方法」）。S.methods.me / ko の名前。「振込」は登録がなくても最後に出す（S.payHide に入れたら出さない）。
+/* 支払方法（設定の「支払方法」）。S.methods.me / ko の名前。「振込」は登録がなくても出す（最初は最後。S.payHide に入れたら出さない）。
    名前を変えたら S.payMap（前の名前→今の名前）。読みこんだ記録の名前を、画面の中だけ今の名前にそろえる（保存ずみの記録は書きかえない） */
-const nxPM=window.nxPM=k=>{const A=((S.methods||{})[k]||[]).map(m=>m.name).filter(Boolean);if(!A.length)A.push('現金');if(!A.includes('振込')&&!(S.payHide||{})[k])A.push('振込');return A;};
+// 「振込」の今の名前と場所。残高の計算に入れないので、S.methods とは別に S.payV に持つ
+const payV=k=>({n:'振込',i:99,...((S.payV||{})[k]||{})});
+const nxPM=window.nxPM=k=>{const A=((S.methods||{})[k]||[]).map(m=>m.name).filter(Boolean);if(!A.length)A.push('現金');const v=payV(k);if(!A.includes(v.n)&&!(S.payHide||{})[k])A.splice(Math.min(v.i,A.length),0,v.n);return A;};
 function syncPay(){const M=S.payMap;if(!M)return;const f=(o,n)=>((M[o==='心愛'?'ko':'me']||{})[n])||n;
   try{(EXP||[]).forEach(e=>{if(e&&e.method){const n=f(payerOf(e),e.method);if(n!==e.method)e.method=n;}});}catch(_){}
   try{const g=v=>{const i=String(v||'').indexOf('|');return i<0?v:v.slice(0,i+1)+f(v.slice(0,i),v.slice(i+1));};(MOV||[]).forEach(m=>{if(m){if(m.from)m.from=g(m.from);if(m.to)m.to=g(m.to);}});}catch(_){}}
@@ -761,15 +763,15 @@ const css9=document.createElement('style');css9.textContent=`:is(#nxCt,#nxPm) .s
 // 1つの画面のつくり。kind＝'cat' か 'pay'。並べ替え・名前の変更・消す・追加は同じ操作
 const CT=panel('nxCt','カテゴリ'),PM=panel('nxPm','支払方法');let edA='',edE='',edL=null,edK='me',edB=false;
 const edRow=(n,i,o={})=>edE===n?`<div class="sr"><input id="edE" class="sn" autocomplete="off" maxlength="20" enterkeyhint="done" value="${E(n)}" aria-label="新しい名前"><button class="sb" data-h="save">保存</button><button class="sb g" data-h="no">やめる</button></div>${o.x||''}`
-  :`<div class="sr">${o.ic!=null?`<span class="ci">${o.ic}</span>`:''}<b>${E(n)}</b>${o.t?`<small>${o.t}</small>`:''}${i&&!o.last?`<button class="zar" data-h="up" data-n="${E(n)}" aria-label="${E(n)}を上へ">${UPI}</button>`:''}${o.lock?'':`${o.last?'':`<button class="zar" data-h="ed" data-n="${E(n)}" aria-label="${E(n)}を直す">${EDI}</button>`}<button class="zpl" data-h="ask" data-n="${E(n)}" aria-label="${E(n)}を消す">${TR}</button>`}</div>${edA===n?`<div class="zq">「${E(n)}」を消す？ 今までの記録は残るよ<div><button data-h="no">やめる</button><button class="zd" data-h="del" data-n="${E(n)}">消す</button></div></div>`:''}`;
+  :`<div class="sr">${o.ic!=null?`<span class="ci">${o.ic}</span>`:''}<b>${E(n)}</b>${o.t?`<small>${o.t}</small>`:''}${i?`<button class="zar" data-h="up" data-n="${E(n)}" aria-label="${E(n)}を上へ">${UPI}</button>`:''}${o.lock?'':`<button class="zar" data-h="ed" data-n="${E(n)}" aria-label="${E(n)}を直す">${EDI}</button><button class="zpl" data-h="ask" data-n="${E(n)}" aria-label="${E(n)}を消す">${TR}</button>`}</div>${edA===n?`<div class="zq">「${E(n)}」を消す？ 今までの記録は残るよ<div><button data-h="no">やめる</button><button class="zd" data-h="del" data-n="${E(n)}">消す</button></div></div>`:''}`;
 const edAdd=(t,ph)=>`<h3>${t}</h3><div class="zcd"><div style="display:flex;gap:10px;align-items:center"><input id="edN" class="sn" autocomplete="off" maxlength="20" enterkeyhint="done" placeholder="${ph}" aria-label="名前"><button class="sb" data-h="add">追加</button></div></div>`;
 const edKeep=(p,h)=>{const o=p.bd.querySelector('#edN'),v=o?o.value:'',y=p.bd.scrollTop;p.bd.innerHTML=h;p.bd.querySelector('#edN').value=v;p.bd.scrollTop=y;};
 CT.draw=()=>{syncCats();const C=catL();edKeep(CT,edAdd('カテゴリを追加','例：美容')+`<h3>今のカテゴリ</h3><div class="zcd" style="padding:4px 14px">${C.map((x,i)=>{const k=catKind(x),lk=LOCKC.includes(x.n),on=edL==null?k==='liv':edL;return edRow(x.n,i,{ic:icC(x.n),lock:lk,t:lk?'固定':k==='liv'?'生活費':'',x:k==='fix'?'':`<div class="lv"><span>生活費に数える</span><button class="zpl" data-h="liv" role="switch" aria-checked="${on}" aria-label="生活費に数える" style="width:56px">${on?'<b style="color:#b98cff">ON</b>':'<span>OFF</span>'}</button></div>`});}).join('')}</div>
   <p class="znt">お店の次に、上から順番に、出費の入力ですぐ押せる場所に出るよ。名前を変えると、今までの記録も新しい名前で見えるよ。</p><p class="znt">「固定」の3つは、燃費やサブスクの計算に使っているから、名前を変えたり消したりはできないよ。TRIALみたいなお店は、設定の「お店」で編集してね。</p>`);};
-PM.draw=()=>{const L=nxPM(edK),R=((S.methods||{})[edK]||[]).map(m=>m.name);edKeep(PM,`<div class="zseg" role="group" aria-label="だれの支払方法">${[['me','MARU'],['ko','KOKOA']].map(([k,t])=>`<button data-h="who" data-n="${k}" class="${edK===k?'on':''}" aria-pressed="${edK===k}">${t}</button>`).join('')}</div>`+edAdd((edK==='ko'?'KOKOA':'MARU')+'の支払方法を追加','例：楽天カード')+`<h3>今の支払方法</h3><div class="zcd" style="padding:4px 14px">${L.map((n,i)=>edRow(n,i,{last:!R.includes(n)})).join('')}</div>
+PM.draw=()=>{const L=nxPM(edK);edKeep(PM,`<div class="zseg" role="group" aria-label="だれの支払方法">${[['me','MARU'],['ko','KOKOA']].map(([k,t])=>`<button data-h="who" data-n="${k}" class="${edK===k?'on':''}" aria-pressed="${edK===k}">${t}</button>`).join('')}</div>`+edAdd((edK==='ko'?'KOKOA':'MARU')+'の支払方法を追加','例：楽天カード')+`<h3>今の支払方法</h3><div class="zcd" style="padding:4px 14px">${L.map((n,i)=>edRow(n,i)).join('')}</div>
   <p class="znt">上から順番に、出費の入力に並ぶよ。名前を変えると、今までの記録も新しい名前で見えるよ。</p>`);};
 const edErr=(p,t,id)=>{p.ms.textContent=t;const q=p.bd.querySelector(id);if(q)q.focus();},edRen=(M,o,n)=>{Object.keys(M).forEach(k=>{if(M[k]===o)M[k]=n;});M[o]=n;delete M[n];return M;};
-const payType=n=>/デビット|debit|銀行|バンク|bank|口座|振込/i.test(n)?'debit':/カード|card/i.test(n)?'card':/後払い|あと払い|ペイディ|paidy/i.test(n)?'later':/pay|ペイ|suica|icoca|sugoca|nimoca|edy|waon|nanaco/i.test(n)?'wallet':'cash';
+const payType=n=>/デビット|debit|銀行|バンク|bank|口座|振込|引落|引き落/i.test(n)?'debit':/カード|card/i.test(n)?'card':/後払い|あと払い|ペイディ|paidy/i.test(n)?'later':/pay|ペイ|suica|icoca|sugoca|nimoca|edy|waon|nanaco/i.test(n)?'wallet':'cash';
 async function edDo(p,a,n){if(edB)return;p.ms.textContent='';const cat=p===CT;let msg='';
   if(a==='who'){edK=n;edA=edE='';p.draw();return;}if(a==='ask'){edA=n;edE='';p.draw();return;}if(a==='no'){edA=edE='';edL=null;p.draw();return;}
   if(a==='liv'){const v=p.bd.querySelector('#edE').value,x=catL().find(x=>x.n===edE);edL=!(edL==null?catKind(x)==='liv':edL);p.draw();p.bd.querySelector('#edE').value=v;return;}
@@ -781,12 +783,13 @@ async function edDo(p,a,n){if(edB)return;p.ms.textContent='';const cat=p===CT;le
     else if(a==='up'){const i=A.findIndex(x=>x.n===n);if(i<1)return;[A[i-1],A[i]]=[A[i],A[i-1]];msg='並びを変えたよ';}
     else if(a==='del'){const i=A.findIndex(x=>x.n===n);if(i<0||LOCKC.includes(n))return;S.catGone=[...G().filter(x=>x.n!==n),A[i]];A.splice(i,1);edA='';msg='消したよ';}else return;}
   else{const M=S.methods=S.methods||{},A=M[edK]=M[edK]||[],who=edK==='ko'?'心愛':'マル',H=S.payHide=S.payHide||{},PMp=S.payMap=S.payMap||{},mp=PMp[edK]=PMp[edK]||{};if(!A.length)A.push({name:'現金',type:'cash'});
+    const V=S.payV=S.payV||{},v=payV(edK),isV=q=>q===v.n&&!A.some(x=>x.name===q),setV=o=>{V[edK]={...v,...o};},vAt=nxPM(edK).indexOf(v.n);
     const chk=(v,self)=>{const m=edClean(v),k=nk(m);return !m?['','名前を入れてね']:nxPM(edK).some(x=>x!==self&&nk(x)===k)?['','「'+m+'」はもうあるよ']:[m,''];};
-    if(a==='add'){const [m,er]=chk(p.bd.querySelector('#edN').value);if(er)return edErr(p,er,'#edN');delete mp[m];if(m==='振込')H[edK]=false;else A.push({name:m,type:payType(m)});p.bd.querySelector('#edN').value='';msg='「'+m+'」を追加したよ';}
-    else if(a==='save'){const x=A.find(x=>x.name===edE),old=edE,[m,er]=chk(p.bd.querySelector('#edE').value,old);if(!x)return;if(er)return edErr(p,er,'#edE');edE='';if(m===old){p.draw();return;}x.name=m;edRen(mp,old,m);
+    if(a==='add'){const [m,er]=chk(p.bd.querySelector('#edN').value);if(er)return edErr(p,er,'#edN');delete mp[m];if(H[edK]&&(m==='振込'||m===v.n)){H[edK]=false;setV({n:m,i:99});}else A.push({name:m,type:payType(m)});p.bd.querySelector('#edN').value='';msg='「'+m+'」を追加したよ';}
+    else if(a==='save'){const old=edE,x=isV(old)?{set name(q){setV({n:q});}}:A.find(x=>x.name===old),[m,er]=chk(p.bd.querySelector('#edE').value,old);if(!x)return;if(er)return edErr(p,er,'#edE');edE='';if(m===old){p.draw();return;}x.name=m;edRen(mp,old,m);
       const f=who+'|'+old,t=who+'|'+m,fx=(L,k)=>(L||[]).forEach(y=>{if(y&&y[k]===f)y[k]=t;});((S.fixed||{})[edK]||[]).forEach(y=>{if(y&&y.from===old)y.from=m;});(S.subs||[]).forEach(y=>{if(y&&y.from===old&&((y.who==='心愛')===(edK==='ko')))y.from=m;});Object.values(S.extras||{}).forEach(L=>fx(L,'from'));Object.values(S.extraIncome||{}).forEach(L=>fx(L,'to'));msg='「'+m+'」に変えたよ';}
-    else if(a==='up'){const i=A.findIndex(x=>x.name===n);if(i<1)return;[A[i-1],A[i]]=[A[i],A[i-1]];msg='並びを変えたよ';}
-    else if(a==='del'){if(nxPM(edK).length<2){edA='';p.draw();p.ms.textContent='1つは残しておいてね';return;}const i=A.findIndex(x=>x.name===n);if(n==='振込')H[edK]=true;if(i>=0)A.splice(i,1);edA='';msg='消したよ';}else return;}
+    else if(a==='up'){const L=nxPM(edK),j=L.indexOf(n);if(j<1)return;if(isV(n))setV({i:j-1});else if(isV(L[j-1]))setV({i:j});else{const i=A.findIndex(x=>x.name===n);if(i<1)return;[A[i-1],A[i]]=[A[i],A[i-1]];}msg='並びを変えたよ';}
+    else if(a==='del'){if(nxPM(edK).length<2){edA='';p.draw();p.ms.textContent='1つは残しておいてね';return;}const i=A.findIndex(x=>x.name===n);if(isV(n))H[edK]=true;if(i>=0){if(!H[edK]&&v.i<99&&nxPM(edK).indexOf(n)<vAt)setV({i:v.i-1});A.splice(i,1);}edA='';msg='消したよ';}else return;}
   edB=true;try{syncPay();syncCats();p.draw();await keep(p,msg);}finally{edB=false;}}
 [CT,PM].forEach(p=>{p.bd.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)edDo(p,b.dataset.h,b.dataset.n);});
   p.bd.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const a={edN:'add',edE:'save'}[e.target.id];if(a){e.preventDefault();edDo(p,a);}});
@@ -941,7 +944,7 @@ function psParse(text){
       const d=psDate(w);if(d!==null&&!r.date){r.date=d||'x';continue;}
       if(/^(マル|まる|maru|自分)$/i.test(w)){r.o=0;continue;}if(/^(心愛|ここあ|kokoa)$/i.test(w)){r.o=1;continue;}if(/^(2人|二人|ふたり|both)$/i.test(w)){r.w2='2人';continue;}{const q=w.match(/^(マル|まる|maru|自分|心愛|ここあ|kokoa|彼女|2人|二人|ふたり)の?分$/i);if(q){r.w2=/^(心愛|ここあ|kokoa|彼女)$/i.test(q[1])?'心愛':/人|ふたり/.test(q[1])?'2人':'自分';continue;}}
       const c=nowC(w)||nowC(PCAT[w])||(CATS.find(x=>shKey(x)===shKey(w)))||(shops().find(x=>shKey(x.n)===shKey(w))||{}).n;if(!c&&DROPC.includes(w)){r.old=w;continue;}if(c&&!r.cat){r.cat=c;if(c!==w&&shKey(c)!==shKey(w)&&!CATS.some(x=>x.split('・').includes(w)))rest.push(w);continue;}
-      const k=!r.m&&all.find(n=>nk(n)===nk(w));if(k){r.m=k;continue;}
+      const k=!r.m&&(all.find(n=>nk(n)===nk(w))||[0,1].map(o=>{const M=(S.payMap||{})[o?'ko':'me']||{},q=Object.keys(M).find(q=>nk(q)===nk(w));return q&&psM(o).includes(M[q])?M[q]:'';}).find(Boolean));if(k){r.m=k;continue;}
       let m;const cn=S.carNames||{};
       if([cn.me||'GR86','GR86'].some(n=>nk(n)===nk(w))){r.car='me';continue;}if([cn.ko||'パッソ','パッソ','PASSO'].some(n=>nk(n)===nk(w))){r.car='ko';continue;}
       if(m=w.match(/^(\d+(?:\.\d+)?)(?:l|リットル)$/i)){r.liters=+m[1];continue;}if(m=w.match(/^給油後(?:の?残り)?([\d,]+)km$/i)){r.after=+m[1].replace(/,/g,'');continue;}if(m=w.match(/^(?:給油前(?:の?残り)?|残り?|あと)([\d,]+)km$/i)){r.range=+m[1].replace(/,/g,'');continue;}if(m=w.match(/^([\d,]+)km$/i)){r.odo=+m[1].replace(/,/g,'');continue;}
@@ -958,7 +961,9 @@ function psParse(text){
     r.amount=yen[0];r.date=r.date||day;
     if(!r.cat&&r.old&&!r.item)r.item=r.old;
     if(!r.cat){const t=r.item,g=/ガソリン|給油/.test(t)?'ガソリン':/住民税|市民税|県民税|自動車税|軽自動車税|固定資産税|所得税|税金/.test(t)?'税金':/猫|キャットフード|ペット(?!ボトル)/.test(t)?'ペット':/カフェ|ランチ|ディナー|レストラン|外食|居酒屋|ラーメン/.test(t)?'外食':/スーパー|コンビニ|食材|弁当/.test(t)?'食費':/洗剤|ドラッグ|ティッシュ|シャンプー/.test(t)?'日用品':guessCat(t);r.cat=nowC(g)||'その他';r.gs=1;}
-    if(r.o===null){const me0=me();r.o=r.m&&!psM(me0).includes(r.m)?1-me0:me0;}
+    const pmp=o=>{const q=((S.payMap||{})[o?'ko':'me']||{})[r.m];return q&&psM(o).includes(q)?q:'';}; // 前の名前で書いてあったら、その人の今の名前に
+    if(r.o===null){const me0=me();if(r.m&&!psM(me0).includes(r.m)&&pmp(me0))r.m=pmp(me0);r.o=r.m&&!psM(me0).includes(r.m)?1-me0:me0;}
+    if(r.m&&!psM(r.o).includes(r.m)&&pmp(r.o))r.m=pmp(r.o);
     if(r.m&&!psM(r.o).includes(r.m)){r.w=(r.o?'KOKOA':'MARU')+'に「'+r.m+'」がないから、支払方法を確認してね';r.m='';}
     if(!r.m)r.m=(r.cat==='サブスク'&&debitOf(psM(r.o)))||psDef(r.o);
     if(r.cat==='ガソリン'&&!r.car)r.car=r.o?'ko':'me';
