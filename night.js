@@ -758,11 +758,28 @@ async function lsSave(){const f=lsF,e=(EXP||[]).find(e=>e&&e.id===f.id);if(!e||!
 LS.bd.addEventListener('input',e=>{const f=e.target.dataset.f;if(!lsF||!f)return;const v=e.target.value;if(f==='amount')lsF.amount=Math.min(99999999,+v.normalize('NFKC').replace(/\D/g,'')||0);else if(['item','liters','odo','range','after'].includes(f))lsF[f]=v;});
 LS.bd.addEventListener('change',e=>{const t=e.target,f=t.dataset.f;if(!lsF||!f||lsBusy)return;if(f==='amount'){t.value=N(lsF.amount);return;}if(f==='date'){if(t.value)lsF.date=t.value;else t.value=lsF.date;return;}
   if(f==='pay'){const i=t.value.indexOf('|');const o=+t.value.slice(0,i);if(o!==lsF.o&&lsF.w===(lsF.o?'心愛':'自分')){lsF.w=o?'心愛':'自分';const q=$('lsW');if(q){q.value=lsF.w;try{syncSel(q);}catch(_){}}}lsF.o=o;lsF.m=t.value.slice(i+1);}else if(f==='w')lsF.w=t.value;else if(f==='car')lsF.car=t.value;else if(f==='cat'){lsF.cat=t.value;const y=LS.bd.scrollTop;LS.draw();LS.bd.scrollTop=y;}});
+// 配分：MARU と KOKOA が、それぞれ何にいくら払ったか（払った人で分ける。だれの分かは見ない）。カテゴリを押すと中身の記録が出る
+let lsV=0,shW=0,shO='';
+const css40=document.createElement('style');css40.textContent=`#nxLs .sm{position:relative;margin:10px -6px 0}#nxLs .sm svg{display:block;width:100%;height:auto}#nxLs .sm button{position:absolute;top:0;width:50%;height:100%;border-radius:14px}#nxLs .sm button:focus-visible{outline:2px solid ${V}}
+#nxLs .sb2{display:flex;gap:3px;height:12px;margin:8px 0 6px}#nxLs .sb2 i{display:block;min-width:3px;border-radius:3px}#nxLs .sl{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:14px}
+#nxLs .cb{display:block;height:5px;border-radius:3px;background:#2b2540;margin-top:7px;overflow:hidden}#nxLs .cb i{display:block;height:100%;min-width:3px;border-radius:3px}#nxLs .cr{min-height:62px}#nxLs .cr .zy{text-align:right}#nxLs .cr .zy small{display:block;font-size:12px;font-weight:500;color:#cfc4ea}
+#nxLs .shd{padding:0 0 12px 46px}#nxLs .shd div{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.5;padding:7px 0;border-top:1px solid #2e2842}#nxLs .shd span:nth-child(1){flex:none;width:38px;color:#cfc4ea}#nxLs .shd span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}#nxLs .shd small{color:#b9b3cb;font-size:12px}#nxLs .shd span:nth-child(3){flex:none}`;document.head.appendChild(css40);
+function lsShare(k,A,sum){const ia=incOf(k),xi=(S.extraIncome||{})[k]||[],NM=['MARU','KOKOA'],CL=[V,'#ff8fc2'],T=sum(A);
+  const W=[0,1].map(o=>{const L=A.filter(e=>lsPay(e)===o),inc=(o?ia.ko:ia.me)+sum(xi.filter(x=>(x.who==='心愛'?1:0)===o));return {L,t:sum(L),inc,q:inc>0?sum(L)/inc:0};});
+  const F=`font-family="'Chakra Petch',Saira,sans-serif" font-weight="500" text-anchor="middle"`,m=o=>{const w=W[o],x=o?268:92,bad=w.q>=.8,on=shW===o;
+    return `<g${on?'':' opacity=".5"'}>${sgauge(x,72,60,Math.min(1,w.q),bad,o,[.8,1])}<text x="${x}" y="79" ${F} font-size="${N(w.t).length>8?14:17}" fill="${bad?'#ff6b7e':'#fff'}">¥${N(w.t)}</text><text x="${x}" y="113" ${F} font-size="11" letter-spacing="1.200" fill="${o?'#ff8fc2':'#d9c2ff'}">${NM[o]}</text><text x="${x}" y="152" ${F} font-size="12" fill="#dcdae6" style="font-family:'Zen Kaku Gothic New',sans-serif">${w.inc>0?'収入の'+Math.round(w.q*100)+'%':'収入は未入力'}</text>${on?`<path d="M${x-26} 163H${x+26}" stroke="${CL[o]}" stroke-width="2.500" stroke-linecap="round"/>`:''}</g>`;};
+  let h=`<div class="sm"><svg viewBox="0 0 360 168" aria-hidden="true">${TRIDEF}${m(0)}${m(1)}</svg>${[0,1].map(o=>`<button data-l="sw" data-v="${o}" aria-pressed="${shW===o}" aria-label="${NM[o]}が払った額 ¥${N(W[o].t)}。中身を見る" style="${o?'right':'left'}:0"></button>`).join('')}</div>`;
+  if(!T)return h+'<p class="znt" style="text-align:center;padding-top:16px">この期間の出費はまだないよ</p>';
+  const p0=Math.round(W[0].t/T*100);h+=`<div class="sb2" aria-hidden="true">${W.map((w,o)=>w.t?`<i style="flex:${w.t} 1 0;background:${CL[o]}"></i>`:'').join('')}</div><div class="sl"><span style="color:#c6a8ff">MARU ${p0}%</span><span>2人の合計 ¥${N(T)}</span><span style="color:#ff8fc2">KOKOA ${100-p0}%</span></div>`;
+  const w=W[shW],C={};w.L.forEach(e=>{const c=lsCat(e);(C[c]=C[c]||[]).push(e);});const cs=Object.entries(C).map(([c,L])=>[c,L,sum(L)]).sort((a,b)=>b[2]-a[2]);if(shO&&!C[shO])shO='';
+  h+=`<h3><span style="color:${shW?'#ff8fc2':'#c6a8ff'}">${NM[shW]}が払ったもの</span><span>${w.L.length}件</span></h3>`;if(!cs.length)return h+'<p class="znt" style="text-align:center">まだ記録がないよ</p>';
+  return h+`<div class="zcd" style="padding:4px 14px">${cs.map(([c,L,v])=>{const op=shO===c,q=v/w.t*100;return `<div class="lw"><button class="lr cr" data-l="so" data-c="${E(c)}" aria-expanded="${op}"><span class="li">${icC(c)}</span><span class="lt"><b>${E(c)}</b><span class="cb"><i style="width:${q.toFixed(1)}%;background:${CL[shW]}"></i></span></span><span class="zy">¥${N(v)}<small>${q<1?'1%未満':Math.round(q)+'%'}・${L.length}件</small></span></button>${op?`<div class="shd">${[...L].sort((a,b)=>b.date.localeCompare(a.date)||b.amount-a.amount).map(e=>`<div><span>${+e.date.slice(5,7)}/${+e.date.slice(8)}</span><span>${E(e.item||e.shop||c)}${e.method?` <small>${E(e.method)}</small>`:''}</span><span>¥${N(e.amount)}</span></div>`).join('')}</div>`:''}</div>`;}).join('')}</div>`;}
 LS.draw=()=>{const k=lsK||P,A=(EXP||[]).filter(e=>e&&e.date&&keyOf(e.date)===k),sum=L=>L.reduce((a,e)=>a+(+e.amount||0),0),T=sum(A),C={};
   A.forEach(e=>{const c=lsCat(e);C[c]=(C[c]||0)+(+e.amount||0);});if(lsC&&!C[lsC])lsC='';
   const cs=Object.entries(C).sort((a,b)=>b[1]-a[1]),L=A.filter(e=>!lsC||lsCat(e)===lsC).sort((a,b)=>b.date.localeCompare(a.date)||(+b.ts||0)-(+a.ts||0)),t=sum(L),inc=+calc(k).inc||0,lk=typeof isLocked==='function'&&isLocked(k);
   const old=LS.bd.querySelector('.fs'),sx=old?old.scrollLeft:0;let h=`<div style="display:flex;align-items:center;justify-content:center;gap:4px"><button class="zar" data-l="p" aria-label="前の期間">${ic('<path d="M14 6l-6 6 6 6"/>',20)}</button><b style="font-size:14px;min-width:120px;text-align:center">${labelOf(k)}</b><button class="zar" data-l="n" aria-label="次の期間">${ic('<path d="M10 6l6 6-6 6"/>',20)}</button></div>
-  <div class="zcd" style="margin-top:8px"><div class="zsm">${lsC?E(lsC)+'に使った額':'この期間に使った額'}　${L.length}件</div><div class="zbig">¥${N(t)}</div><div class="zsm">${lsC?(T>0?`全体（¥${N(T)}）の${Math.round(t/T*100)}%`:''):inc>0?`2人の収入 ¥${N(inc)} の${Math.round(T/inc*100)}%`:'2人の収入はまだ入っていないよ'}</div></div>`;
+  <div class="zseg" style="margin:8px 0 0" role="group" aria-label="見かた">${['一覧','配分'].map((t,i)=>`<button data-l="v" data-v="${i}" class="${lsV===i?'on':''}" aria-pressed="${lsV===i}">${t}</button>`).join('')}</div>`;if(lsV){LS.bd.innerHTML=h+lsShare(k,A,sum);return;}
+  h+=`<div class="zcd" style="margin-top:12px"><div class="zsm">${lsC?E(lsC)+'に使った額':'この期間に使った額'}　${L.length}件</div><div class="zbig">¥${N(t)}</div><div class="zsm">${lsC?(T>0?`全体（¥${N(T)}）の${Math.round(t/T*100)}%`:''):inc>0?`2人の収入 ¥${N(inc)} の${Math.round(T/inc*100)}%`:'2人の収入はまだ入っていないよ'}</div></div>`;
   if(cs.length>1)h+=`<div class="fs" role="group" aria-label="カテゴリでしぼる"><button class="fc${lsC?'':' on'}" data-l="c" data-c="" aria-pressed="${!lsC}">すべて</button>${cs.map(([c,v])=>`<button class="fc${c===lsC?' on':''}" data-l="c" data-c="${E(c)}" aria-pressed="${c===lsC}">${icC(c)}${E(c)}　¥${N(v)}</button>`).join('')}</div>`;
   if(!L.length)h+='<p class="znt" style="text-align:center;padding-top:24px">この期間の出費はまだないよ</p>';
   let d='';L.forEach(e=>{if(e.date!==d){if(d)h+='</div>';d=e.date;h+=`<h3><span>${dl(d)}</span><span>¥${N(sum(L.filter(x=>x.date===d)))}</span></h3><div class="zcd" style="padding:4px 14px">`;}
@@ -773,14 +790,15 @@ LS.draw=()=>{const k=lsK||P,A=(EXP||[]).filter(e=>e&&e.date&&keyOf(e.date)===k),
     h+='</div>';});if(d)h+='</div>';
   LS.bd.innerHTML=h;const f=LS.bd.querySelector('.fs');if(f)f.scrollLeft=sx;};
 LS.bd.addEventListener('click',async e=>{const b=e.target.closest('[data-l]');if(!b||lsBusy)return;const a=b.dataset.l,k=lsK||P,y=LS.bd.scrollTop;LS.ms.textContent='';
-  if(a==='p'||a==='n'){lsK=a==='p'?prevK(k):nextK(k);lsC=lsO=lsD='';lsF=null;LS.draw();LS.bd.scrollTop=0;return;}
+  if(a==='p'||a==='n'){lsK=a==='p'?prevK(k):nextK(k);lsC=lsO=lsD=shO='';lsF=null;LS.draw();LS.bd.scrollTop=0;return;}
+  if(a==='v'){lsV=+b.dataset.v;lsF=null;lsO=lsD='';LS.draw();LS.bd.scrollTop=0;return;}if(a==='sw'){shW=+b.dataset.v;shO='';LS.draw();LS.bd.scrollTop=y;return;}if(a==='so'){shO=shO===b.dataset.c?'':b.dataset.c;LS.draw();LS.bd.scrollTop=y;return;}
   if(a==='ed')lsEdit(b.dataset.id);else if(a==='ex')lsF=null;else if(a==='es')await lsSave();
   else if(a==='c'){lsC=b.dataset.c;lsO=lsD='';lsF=null;}else if(a==='o'){lsF=null;lsO=lsO===b.dataset.id?'':b.dataset.id;lsD='';}else if(a==='ask')lsD=b.dataset.id;else if(a==='no')lsD='';
   else if(a==='del'){const id=b.dataset.id;if(lsD!==id||!db)return;lsBusy=true;LS.draw();LS.bd.scrollTop=y;let r='ng';
     try{r=await Promise.race([db.collection('expenses').doc(id).delete().then(()=>'ok'),wait(8000).then(()=>'late')]);}catch(_){}
     lsBusy=false;if(r!=='ng')lsO=lsD='';LS.ms.textContent=r==='ok'?'消したよ':r==='late'?'電波が弱いみたい。つながったら消えるよ':'消せなかったよ。もう一度ためしてね';}
   LS.draw();LS.bd.scrollTop=y;});
-LS.open0=LS.open;LS.open=()=>{lsK=P;lsC=lsO=lsD='';lsF=null;LS.ms.textContent='';LS.open0();LS.bd.scrollTop=0;};
+LS.open0=LS.open;LS.open=()=>{lsK=P;lsV=0;shW=me();lsC=lsO=lsD=shO='';lsF=null;LS.ms.textContent='';LS.open0();LS.bd.scrollTop=0;};
 $('nxUsed').onclick=()=>LS.open();
 
 /* ===== 9. お店のマスタ（設定の「お店」）。ここのお店がそのままカテゴリになる ===== */
