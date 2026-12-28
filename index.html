@@ -582,7 +582,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=id=>document.getElementById(id);
 const sum=a=>a.reduce((x,y)=>x+(+y.amount||0),0);
 function guessCat(l){l=l||'';if(/病院|医院|クリニック|診療|皮膚科|歯科|内科|外科|眼科|耳鼻|小児科|婦人科|整骨|接骨|薬局|調剤|処方|医療/.test(l))return'医療・病院';if(/netflix|ネトフリ|youtube|spotify|prime|サブスク|hulu|u-?next|disney|apple ?music|dアニメ/i.test(l))return'サブスク';if(/家賃/.test(l))return'家賃';if(/車|ガソリン|駐車/.test(l))return'車';if(/返済|整理/.test(l))return'返済';if(/スマホ|携帯|通信|wifi/i.test(l))return'スマホ・通信';if(/カード/.test(l))return'カード払い';if(/デート|旅行|宿/.test(l))return'デート・旅行';return'その他';}
-const catOf=f=>OLDMAP[f.cat]||f.cat||guessCat(f.label);
+const catOf=f=>{const c=f.cat||guessCat(f.label);return OLDMAP[c]||c;};
 const whoCls=w=>w==='心愛'?'ko':w==='2人'?'both':'me';
 const whoName=w=>w==='自分'||!w?'マル':w;
 const whoDisp=w=>w==='心愛'?'KOKOA':w==='2人'?'BOTH':'MARU';
@@ -6153,11 +6153,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.50.6';
+const VER='1.51.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.51.0',d:'2026-12-28',t:['設定に「カテゴリ」と「支払方法」を追加。追加・名前の変更・並べ替え・消すができるように（支払方法は MARU・KOKOA 別）']},
   {v:'1.50.6',d:'2026-12-28',t:['サブスクの画面に、使ってないものを解約するといくら安くなるか（毎月・1年）を表示']},
   {v:'1.50.5',d:'2026-12-28',t:['サブスクのチェックを「使ってる」の印に。チェックがないものは薄く、つけると濃く表示']},
   {v:'1.50.4',d:'2026-12-27',t:['出費の画面のカテゴリや支払方法のボタンを、数字キーと同じ黒いキーに（選ぶと紫に光る）']},
@@ -7483,7 +7484,7 @@ const sh=document.createElement('div');sh.id='exSheet';
 sh.innerHTML='<div class="bx"><h3><span>出費をくわしく</span><button type="button" id="exX">×</button></h3><div class="amt2"><label for="exAmt" style="display:none">金額</label><span>¥</span><input type="number" id="exAmt" inputmode="numeric" placeholder="0"></div><div class="lb">カテゴリ</div><div class="ch" id="exCat"></div><div class="lb">支払方法</div><div class="ch" id="exPay"></div><div class="lb">内容（なくてOK）</div><input class="t" id="exItem" placeholder="例：スーパーで食材"><div class="lb">日付</div><input class="t" type="date" id="exDate"><button class="go" id="exGo" type="button">記録する</button><div class="ms" id="exMsg"></div></div>';
 document.body.appendChild(sh);try{icons();}catch(_){}
 let cat='食費',pay='';
-const opts=()=>{const L=[];[['マル',S.methods.me],['心愛',S.methods.ko]].forEach(([o,A])=>{const B=(A||[]).map(m=>m.name);if(!B.length)B.push('現金');if(!B.includes('振込'))B.push('振込');B.forEach(n=>L.push([o,n]));});return L;};
+const opts=()=>{const L=[];[['マル',S.methods.me],['心愛',S.methods.ko]].forEach(([o,A])=>{const B=window.nxPM?window.nxPM(o==='心愛'?'ko':'me'):(A||[]).map(m=>m.name);if(!B.length)B.push('現金');B.forEach(n=>L.push([o,n]));});return L;};
 function draw(){
   $('exCat').innerHTML=CATS.map(c=>`<button type="button" data-c="${c}" class="${c===cat?'on':''}">${c}</button>`).join('');
   const L=opts();if(!L.some(([o,n])=>o+'|'+n===pay))pay=L[0][0]+'|'+L[0][1];
