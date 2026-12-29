@@ -255,6 +255,10 @@ function need(){
     const e=(EXP||[]).find(e=>{if(!e||!e.date||used.has(e.id))return false;const dd=Math.round((new Date(e.date+'T00:00')-x.date)/864e5);if(dd<-12||dd>45)return false;
       return +e.amount===+x.a||([e.item,e.shop,e.category].some(v=>pmName(v,x.n))&&Math.abs(+e.amount-x.a)<=x.a*.15);});
     if(e)used.add(e.id);else nr.push(x);}
+  // 何回かに分けて払ったもの（伝票が3枚など）：同じ名前・同じカテゴリの記録を足して、ぴったり同じ金額になれば「記録ずみ」
+  for(let i=nr.length-1;i>=0;i--){const x=nr[i],G={};(EXP||[]).forEach(e=>{if(!e||!e.date||used.has(e.id)||!(+e.amount>0)||+e.amount>=+x.a)return;const dd=Math.round((new Date(e.date+'T00:00')-x.date)/864e5);if(dd<-12||dd>45)return;const g=pmK(e.item||e.shop)+'|'+e.category;(G[g]=G[g]||[]).push(e);});
+    let hit=null;for(const g in G){const L=G[g].slice(0,10);for(let b=3;b<1<<L.length&&!hit;b++){const q=L.filter((_,j)=>b>>j&1);if(q.length>1&&q.reduce((a,e)=>a+ +e.amount,0)===+x.a)hit=q;}if(hit)break;}
+    if(hit){hit.forEach(e=>used.add(e.id));nr.splice(i,1);}}
   const c=calc(NOWK),left=+c.left||0,sv=Math.max(0,(S.saveLog||[]).filter(l=>l&&l.date&&keyOf(l.date)===NOWK).reduce((a,l)=>a+(+l.amount||0),0)),free=left-sum(up)-sum(od)-sum(nr)-sv;
   return {days,left,inc:+c.inc||0,spent:+c.spent||0,up,od,nr,sv,ups:sum(up),ods:sum(od),nrs:sum(nr),free,per:free>0?Math.floor(free/days):0,no:D.miss,ck:M.filter(c=>Math.round((c.x.date-t0)/864e5)<days).map(c=>c.x)};}
 window.nxNeed=need;
