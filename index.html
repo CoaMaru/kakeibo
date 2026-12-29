@@ -6167,11 +6167,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.55.1';
+const VER='1.56.0';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.56.0',d:'2026-12-29',t:['サブスクに「解約」ボタンを追加。押すと支払いの予定と合計から外れて、「解約ずみ」に残る（戻すこともできる）']},
   {v:'1.55.1',d:'2026-12-29',t:['何回かに分けて払ったもの（住民税の伝票3枚など）が、PER DAYから二重に引かれていたのを直した']},
   {v:'1.55.0',d:'2026-12-29',t:['支払いのメールが来ているのに出費の記録がないものを「記録がないかも」で知らせる。そのまま記録もできる（メールの報告）']},
   {v:'1.54.0',d:'2026-12-29',t:['ホームの左のメーターを「今日使った額」に、右のメーターを「この期間に使った額」に変更（ペースのRPMはなくした）']},
@@ -7563,7 +7564,7 @@ const bar=document.createElement('div');bar.id='jvBar';
 bar.innerHTML=`<button type="button" id="bgEx">${LI('gauge')}<span>出費</span></button><button type="button" id="bgSb">${LI('repeat')}<span>サブスク</span></button>`;
 document.body.appendChild(bar);
 const sh=document.createElement('div');sh.id='sbSheet';
-sh.innerHTML='<div class="bx"><h3><span>サブスク</span><button type="button" id="sbX">×</button></h3><div class="tot"><span>毎月の合計</span><b id="sbTot">¥0</b></div><div id="sbCut" aria-live="polite"></div><div class="per"><button type="button" id="sbP">‹</button><span id="sbL"></span><button type="button" id="sbN">›</button></div><div class="hd"><span>使用</span><span>名前</span><span style="text-align:right">金額</span><span style="text-align:center">支払日</span><span></span></div><div id="sbList"></div><button type="button" class="add" id="sbAdd">＋ サブスクを追加</button><div class="ms" id="sbMsg"></div><div class="note">チェック＝今使ってるサブスク。解約したら、×で消してね</div></div>';
+sh.innerHTML='<div class="bx"><h3><span>サブスク</span><button type="button" id="sbX">×</button></h3><div class="tot"><span>毎月の合計</span><b id="sbTot">¥0</b></div><div id="sbCut" aria-live="polite"></div><div class="per"><button type="button" id="sbP">‹</button><span id="sbL"></span><button type="button" id="sbN">›</button></div><div class="hd"><span>使用</span><span>名前</span><span style="text-align:right">金額</span><span style="text-align:center">支払日</span><span></span></div><div id="sbList"></div><button type="button" class="add" id="sbAdd">＋ サブスクを追加</button><div class="ms" id="sbMsg"></div><div class="note">チェック＝使ってる。解約したら「解約」を押してね</div><div id="sbOff"></div></div>';
 document.body.appendChild(sh);try{icons();}catch(_){}
 document.getElementById('bgEx').onclick=()=>document.getElementById('jvAdd').click();
 // チェック＝使っているか（s.use。期間に関係なく残る）。前の「済」のチェック S.subChk はもう使わない
@@ -7578,7 +7579,10 @@ function draw(){
   const L=S.subs.map((s,i)=>[s,i]).sort((a,b)=>(+a[0].day||99)-(+b[0].day||99));
   $('sbL').textContent=(P<NOWK?'前期 ':P>NOWK?'後期 ':'今期 ')+labelOf(P);
   tot();
-  $('sbList').innerHTML=L.map(([s,i])=>`<div class="rw ${s.use?'use':'off'}"><button type="button" class="ck${s.use?' on':''}" data-k="${i}" aria-pressed="${!!s.use}" aria-label="${esc(s.name||'このサブスク')}を使ってる">${LI('check')}</button><input data-n="${i}" value="${esc(s.name||'')}" placeholder="名前"><input class="a" data-a="${i}" type="number" inputmode="numeric" value="${+s.amount||''}" placeholder="0"><input class="d" data-d="${i}" type="number" inputmode="numeric" value="${s.day||''}" placeholder="日"><button type="button" class="x" data-x="${i}">×</button></div>`).join('')||'<div class="note">まだありません</div>';
+  $('sbList').innerHTML=L.map(([s,i])=>`<div class="rw ${s.use?'use':'off'}"><button type="button" class="ck${s.use?' on':''}" data-k="${i}" aria-pressed="${!!s.use}" aria-label="${esc(s.name||'このサブスク')}を使ってる">${LI('check')}</button><input data-n="${i}" value="${esc(s.name||'')}" placeholder="名前"><input class="a" data-a="${i}" type="number" inputmode="numeric" value="${+s.amount||''}" placeholder="0"><input class="d" data-d="${i}" type="number" inputmode="numeric" value="${s.day||''}" placeholder="日">${s.name&&+s.amount>0?`<button type="button" class="cn" data-c="${i}" aria-label="${esc(s.name)}を解約した">解約</button>`:`<button type="button" class="x" data-x="${i}" aria-label="この行を消す">×</button>`}</div>`).join('')||'<div class="note">まだありません</div>';
+  // 解約したもの：S.subs から S.subsOff に移すので、合計・支払いの予定・お知らせには入らない。記録した出費はそのまま残る
+  const O=(S.subsOff||[]).map((s,i)=>[s,i]).reverse(),om=O.reduce((a,[s])=>a+(+s.amount||0),0);
+  $('sbOff').innerHTML=O.length?`<h4><span>解約ずみ</span><span>月<b>${yen(om)}</b>・年<b>${yen(om*12)}</b>安くなった</span></h4>`+O.map(([s,i])=>`<div class="ow"><div><b>${esc(s.name)}</b><span>${s.off?`${+s.off.slice(5,7)}/${+s.off.slice(8)}に解約　`:''}${yen(+s.amount||0)}</span></div><button type="button" class="cn" data-r="${i}">戻す</button><button type="button" class="cn" data-z="${i}">消す</button></div>`).join(''):'';
   try{icons();}catch(_){}
 }
 const open=()=>{$('sbMsg').textContent='';draw();sh.classList.add('on');};
@@ -7590,6 +7594,11 @@ sh.addEventListener('click',e=>{
   if(e.target.closest('#sbP')||e.target.closest('#sbN')){P=shiftKey(P,e.target.closest('#sbP')?-1:1);try{renderSettings();}catch(_){}render();draw();return;}
   if(e.target.closest('#sbAdd')){S.subs.push({name:'',amount:0,day:'',who:'自分',use:true});draw();saveSoon();const n=sh.querySelectorAll('[data-n]');n[n.length-1]&&n[n.length-1].focus();return;}
   if(k){const s=S.subs[+k.dataset.k];s.use=!s.use;draw();saveSoon();}
+  const c=e.target.closest('[data-c]'),b=e.target.closest('[data-r]'),z=e.target.closest('[data-z]'),done=m=>{render();draw();$('sbMsg').textContent=m;saveSoon();};
+  if(c){const s=S.subs[+c.dataset.c],od=(()=>{try{return overdueList().some(o=>o.pk.startsWith(sid(s)+'|'));}catch(_){return false;}})();
+    nxAsk('「'+s.name+'」を解約した？ これからの支払い予定から外すよ。'+(od?'未払いの分も一覧から消えるから、まだ払っていないなら先に払ってね。':''),'解約した').then(ok=>{const i=S.subs.indexOf(s);if(!ok||i<0)return;S.subs.splice(i,1);(S.subsOff=S.subsOff||[]).push({...s,use:false,off:todayStr});done('「'+s.name+'」を解約ずみにしたよ');});}
+  if(b){const s=S.subsOff.splice(+b.dataset.r,1)[0];if(s){const q={...s,use:true};delete q.off;S.subs.push(q);done('「'+s.name+'」を戻したよ');}}
+  if(z){const s=S.subsOff[+z.dataset.z];nxAsk('「'+s.name+'」を解約ずみの一覧からも消す？','消す').then(ok=>{const i=S.subsOff.indexOf(s);if(!ok||i<0)return;S.subsOff.splice(i,1);done('消したよ');});}
   if(x){const s=S.subs[+x.dataset.x];nxAsk('「'+(s.name||'この行')+'」を消す？','消す').then(ok=>{const i=S.subs.indexOf(s);if(!ok||i<0)return;S.subs.splice(i,1);draw();saveSoon();});}
 });
 sh.addEventListener('input',e=>{
