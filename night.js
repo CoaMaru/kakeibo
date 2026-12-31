@@ -289,7 +289,7 @@ function data(){
   
   $('nxK').textContent=P<NOWK?'前期':P>NOWK?'後期':'今期'+(/\d/.test(o[3]||'')?'・あと'+o[3]:'');$('nxL').textContent=labelOf(P).replace(/ /g,'').replace('〜','〜');
   {const [a,m='',y='']=d1.split('　'),od=y==='未払い';$('nxDue1').innerHTML=`<span>${od?'UNPAID':'NEXT'}</span><span class="dd">${E(m)}</span>`;$('nxDue5').textContent=od?'':y;$('nxDueB').classList.toggle('no',!d3);}$('nxDueB').classList.toggle('od',/未払い/.test(d1));$('nxDue2').textContent=d2;$('nxDue3').textContent=d3;{const q=$('nxDue4');q.innerHTML=mN?'<i></i>CHECK '+mN:'LIST';q.classList.toggle('ck',!!mN);$('nxDueB').setAttribute('aria-label','支払いの一覧を開く'+(mN?'。要確認が'+mN+'件':''));}
-  ringF($('nxLiv'),ringT(o[6]));ringF($('nxUnp'),ringT(o[8]));ringF($('nxInM'),inc>0?man1(inc):'—');
+  ringF($('nxLiv'),ringT(o[6]));ringF($('nxUnp'),ringT(o[8]));ringF($('nxInM'),inc>0?man1(inc):'¥0');
   const lp=/^[−-]/.test(o[6]||'')?0:Math.max(0,1-o[7]);
   TRI=[Math.max(0,Math.min(1,inc/1e6)),lp,Math.max(0,Math.min(1,+o[9]||0))]; // 収入の目盛りは 0・50・100万円
   TRIW=lp<=.14;

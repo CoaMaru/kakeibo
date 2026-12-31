@@ -5935,14 +5935,14 @@ html body #fxSheet .in{min-width:0}
 html body #fxSheet .in select,html body #fxSheet .in input[type=date]{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;height:auto!important;width:100%!important;border-radius:0!important;-webkit-appearance:none!important;appearance:none!important}
 html body #fxSheet .in input{min-width:0}
 </style>
-<!-- ===== 収入：今の期間は「入力するまで ¥0」（給料口座にも入れない）。SoNaだけは予定額で未来予測 ===== -->
+<!-- ===== 収入：今の期間も来月以降も「入力するまで ¥0」（給料口座にも入れない）。SoNaだけは予定額で未来予測 ===== -->
 <script>
 (()=>{
 const ZF=()=>(S&&S.incomeZeroFrom)||'2026-11';   // この期間から「入力するまで¥0」
 const _inc=window.incOf;if(!_inc)return;
 let plan=0; // 1のあいだは予定額（SoNaの予測用）
 window.incOf=function(k){const r=_inc.apply(this,arguments);
-  if(plan||!k||k<ZF()||k>NOWK)return r;               // 来月以降の見通しは予定額のまま
+  if(plan||!k||k<ZF())return r;                       // 来月以降も、入力するまで¥0（2027-01-01 マルの希望。前は前の期間の額を予定として出していた）
   return {...r,me:r.meFix?r.me:0,ko:r.koFix?r.ko:0,planMe:r.me,planKo:r.ko,zero:!(r.meFix&&r.koFix)};};
 try{incOf=window.incOf;}catch(_){}
 const withPlan=f=>function(){plan++;try{return f.apply(this,arguments);}finally{plan--;}};
@@ -6167,11 +6167,12 @@ html body .fxpay li.od .fxck{box-shadow:inset 0 0 0 1.5px rgba(255,85,119,.9)}
 </style>
 <script>
 (()=>{
-const VER='1.61.0';
+const VER='1.61.1';
 window.APP_VERSION=VER;
 
 // ---- 更新履歴（新しい順。更新のたびにここへ足していく） ----
 const LOG=[
+  {v:'1.61.1',d:'2027-01-01',t:['来月以降の収入は、入力するまで¥0に']},
   {v:'1.61.0',d:'2026-12-31',t:['出費の入力のお店が、よく使う順（最近3か月の回数）に自動で並ぶように。設定の「お店」で「自分で並べる」にも変えられる']},
   {v:'1.60.1',d:'2026-12-31',t:['ホームのまん中の「出費」ボタンを「OUT / IN」に。OUT＝出費、IN＝収入。どちらもここから入れられる']},
   {v:'1.60.0',d:'2026-12-30',t:['ホームの左のメーター（TODAY）を押すと、日ごとの出費が棒グラフで見られるように。棒を押すか指でなぞると、その日の記録が出る']},
